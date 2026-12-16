@@ -36,7 +36,7 @@ jobs:
           git diff --exit-code -- idempotent.html idempotent-open.html || { echo "::error::idempotent.html or idempotent-open.html is out of date. Run node tools/build.mjs and commit the result."; exit 1; }
 
   browser:
-    name: Browser tests (${{ matrix.group }})
+    name: Browser tests (${{ matrix.group }}${{ matrix.edition == 'general' && ', general edition' || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -44,6 +44,8 @@ jobs:
       matrix:
         # Every group tests/run-all.cjs knows, one job each. rules is the puzzle-rules
         # suite; it also drives the game in Chrome.
+        # Each group runs on both editions: the Red Hat one and the general one.
+        edition: [redhat, general]
         group: [rules, worlds, easy, ui, sizes-dark, sizes-light, booth, offline]
     steps:
       - name: Check out
@@ -67,12 +69,15 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           IDEM_VERBOSE: "1"
           GROUP: ${{ matrix.group }}
-        run: node tests/run-all.cjs "$GROUP"
+          EDITION: ${{ matrix.edition }}
+        run: |
+          if [ "$EDITION" = general ]; then export IDEM_FILE="$PWD/idempotent-open.html"; fi
+          node tests/run-all.cjs "$GROUP"
       - name: Keep the screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: shots-${{ matrix.group }}
+          name: shots-${{ matrix.edition }}-${{ matrix.group }}
           path: shots/
           retention-days: 7
           if-no-files-found: ignore
