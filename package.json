@@ -13,7 +13,7 @@
     "test:offline": "node tests/run-all.cjs offline"
   },
   "devDependencies": {
-    "puppeteer-core": "26.0.0"
+    "puppeteer-core": "26.1.0"
   },
   "engines": {
     "node": ">=22"
