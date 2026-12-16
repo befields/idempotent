@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Idempotent: a Red Hat Ansible automation puzzle game. One offline file.">
+<title>Idempotent</title>
+<style>
+/*@FONTS@*/
+/*@ART@*/
+/*@STYLE@*/
+</style>
+</head>
+<body>
+<div id="art" aria-hidden="true"><div class="layer"></div><div class="sweep"></div><div class="veil"></div></div>
+<header id="hud">
+  <div class="brand"><span id="hudLogo"></span><span class="title">Idempotent</span><span class="where" id="where"></span></div>
+  <span class="sp"></span>
+  <button class="ib hide-s nobooth" id="bLook" type="button" aria-label="Change the look">Look</button>
+  <button class="ib nobooth" id="bTheme" type="button" aria-label="Light mode (L)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
+  <button class="ib nobooth" id="bMotion" type="button" aria-label="Motion on (M toggles Pause motion)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
+  <button class="ib hide-s nobooth" id="bMusic" type="button" aria-label="Music (Shift+O)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 18a3 3 0 1 1-2-2.8V5l12-2v12a3 3 0 1 1-2-2.8V6.3L9 7.7z"/></svg></button>
+  <button class="ib hide-s nobooth" id="bSound" type="button" aria-label="Sound effects (O)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4zM16 8a5 5 0 0 1 0 8l-1.4-1.4a3 3 0 0 0 0-5.2z"/></svg></button>
+  <button class="ib nobooth" id="bMenu" type="button" aria-label="Menu (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg></button>
+</header>
+<main id="main"></main>
+<div id="screen" role="dialog" aria-modal="true" aria-label="Game"><div id="card"></div></div>
+<div id="toast" role="status"></div>
+<div id="idle" class="panel" style="padding:12px 18px" role="status"></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<div id="hot" class="hot" aria-hidden="true"></div>
+<script>
+const LOGOS = /*@LOGOS@*/;
+function logo(k, cls, alt) { const f = (src, c) => { const i = document.createElement('img'); i.className = `lg ${c} ${cls}`; i.src = src; i.alt = alt; return i; }; const s = document.createElement('span'); s.append(f(LOGOS[k][0], 'lg-d'), f(LOGOS[k][1], 'lg-l')); return s; }
+/*@QR@*/
+/*@GAME@*/
+</script>
+</body>
+</html>
