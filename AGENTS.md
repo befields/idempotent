@@ -34,7 +34,8 @@ These apply to every agent and every task in this repository. If a task seems to
 - Work on a branch and open a pull request. Never push to `main`.
 - Never force-push or rewrite history that's already pushed.
 - Never merge, approve or close pull requests, and never change repository settings, branch protection, secrets or releases. A maintainer does that.
-- The author of a commit is the person responsible for it. Don't add tool or agent attribution to commits, pull requests, code or docs (no `Co-Authored-By:` lines for a tool, no "Generated with" footers). This project keeps none.
+- The author of a commit is the person responsible for it. Don't add tool or agent attribution to commits, pull requests, code or docs. That means no `Co-Authored-By:` or `Assisted-by:` lines naming a tool, no "Generated with" footers and no robot emoji. This project keeps none.
+- A required check, **No tool attribution**, fails any pull request whose commits, title or description carry such a line. Turn attribution off in your tool's settings; this repository's tool settings already do where a tool reads them from the repository. If the check fails, reword the commit (`git commit --amend` or an interactive rebase on your branch), edit the description, and push again.
 
 **Commands.**
 - Run only this project's own commands (the ones listed below and in `CONTRIBUTING.md`) and standard read-only tools.

@@ -41,6 +41,53 @@ jobs:
           comment-summary-in-pr: on-failure
           deny-licenses: GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later
 
+  attribution:
+    name: No tool attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # This project keeps no AI tool attribution: no "Generated with ..." lines, no Co-Authored-By
+      # or Assisted-by trailers naming a tool, no robot marker. The person who sends a change is its
+      # author. Checks the commits of a pull request and its title and description, the commits of a
+      # push, and on the weekly run the whole history. Untrusted text is read from env, never inlined.
+      - name: Check commits and pull request text
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          tools='claude|anthropic|copilot|chatgpt|openai|gpt-?[0-9]|gemini|cursor|aider|codeium|windsurf|devin|codex|tabnine|codewhisperer|amazon q|jules|\bai\b|llm'
+          pat="(^[[:space:]]*(co-authored-by|assisted-by|generated-by|signed-off-by)[[:space:]]*:.*($tools))|(generated (with|by|using).*($tools))|(🤖)|(claude\.(com|ai)/)|(noreply@anthropic\.com)"
+          case "$EVENT" in
+            pull_request) range="$BASE..$HEAD" ;;
+            push) if [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]]; then range="$BEFORE..$AFTER"; else range="$AFTER"; fi ;;
+            *) range=HEAD ;;
+          esac
+          fail=0
+          for c in $(git rev-list "$range"); do
+            if hits=$(git log -1 --format=%B "$c" | grep -inE "$pat"); then
+              echo "::error::commit $(git log -1 --format='%h %s' "$c") carries tool attribution:"; echo "$hits"; fail=1
+            fi
+          done
+          # Dependabot descriptions quote upstream release notes, which aren't ours to change.
+          if [ "$EVENT" = pull_request ] && [ "$PR_AUTHOR" != "dependabot[bot]" ]; then
+            if hits=$(printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | grep -inE "$pat"); then
+              echo "::error::the pull request title or description carries tool attribution:"; echo "$hits"; fail=1
+            fi
+          fi
+          if [ $fail = 1 ]; then echo "Remove those lines (reword the commits, edit the description) and push again."; exit 1; fi
+          echo "No tool attribution in $(git rev-list --count "$range") commit(s)$([ "$EVENT" = pull_request ] && echo ' or the pull request text')."
+
   npm-audit:
     name: npm audit
     runs-on: ubuntu-latest
