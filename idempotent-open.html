@@ -1857,7 +1857,8 @@ function moveFocus(dir) {
   (best || f[(i + (dir === 'u' || dir === 'l' ? -1 : 1) + f.length) % f.length]).focus();
 }
 function pollPad() {
-  const pads = navigator.getGamepads ? navigator.getGamepads() : []; const p = [...pads].find(Boolean);
+  let pads = []; try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch { /* blocked by a permissions policy */ }
+  const p = [...(pads || [])].find(Boolean);
   if (p) {
     const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
     const ax = p.axes || [];

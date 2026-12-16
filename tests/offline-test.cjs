@@ -26,5 +26,11 @@ const { ok, launch, open, clean, done, FILE } = require('./lib.cjs');
       ok(forced.includes(ref), `QR for fact ${k} matches qrencode module for module`);
     }
     clean(p, 'offline');
+    // Gamepads blocked by a permissions policy (an embed without allow="gamepad"): the pad poll must not throw.
+    const gp = await b.newPage(); const gpErrs = []; gp.on('pageerror', (e) => gpErrs.push(e.message));
+    await gp.evaluateOnNewDocument(() => { navigator.getGamepads = () => { throw new DOMException("Failed to execute 'getGamepads' on 'Navigator': Access to the feature \"gamepad\" is disallowed by permissions policy.", 'SecurityError'); }; });
+    await gp.goto('file://' + FILE); await new Promise((r) => setTimeout(r, 800));
+    ok(gpErrs.length === 0, `with gamepads blocked by a permissions policy there are no page errors ${gpErrs.join(' | ')}`);
+    await gp.close();
   } finally { await b.close(); done(); }
 })().catch((e) => { console.error(e); process.exitCode = 1; });
