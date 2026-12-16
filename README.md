@@ -78,9 +78,11 @@ Every rule the game simulates and every fact card it shows was checked against t
 ## Build, test, install
 
 ```bash
-node tools/build.mjs        # src/ → idempotent.html (fonts, art, logos and code inlined)
+node tools/build.mjs        # src/ → idempotent.html and idempotent-open.html (fonts, art, logos and code inlined)
 npm ci && npm test          # eight headless Chrome groups, two at a time, about three minutes
 tools/install-linux.sh      # ~/Games/Idempotent plus Idempotent and Idempotent Booth launchers
 ```
 
-Edit `src/` and rebuild; don't edit `idempotent.html` by hand. The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline` (`node tests/run-all.cjs rules ui` runs only some).
+Edit `src/` and rebuild; don't edit `idempotent.html` by hand.
+
+The build writes two editions. `idempotent.html` is the Red Hat edition, with the Red Hat and Ansible Automation Platform logos. `idempotent-open.html` is the general edition: the same game and facts with no logos. The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline` (`node tests/run-all.cjs rules ui` runs only some).

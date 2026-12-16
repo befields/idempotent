@@ -10,7 +10,7 @@ The game shows official Red Hat logos, unchanged, in the reverse version on dark
 - the Red Hat logo;
 - Red Hat Ansible Automation Platform.
 
-They are trademarks of Red Hat, Inc., used under Red Hat's brand standards, and aren't covered by any license of this repository.
+They are trademarks of Red Hat, Inc., used under Red Hat's brand standards, and aren't covered by any license of this repository. The general edition, `idempotent-open.html`, leaves both logos out.
 
 ## Art
 
