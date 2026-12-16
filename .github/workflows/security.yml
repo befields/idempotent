@@ -14,7 +14,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # a push's run is never cancelled: the next push's range starts after it, so its commits would go unchecked
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # The page OWASP ZAP scans, served from the repository root. Each repo sets its own.
@@ -68,11 +69,12 @@ jobs:
         run: |
           # Tool names; the generic words (AI, LLM) count only on a trailer line. A footer counts only when the name
           # comes right after "generated with/by/using", so ordinary text that mentions AI doesn't.
-          names='claude|anthropic|copilot|chatgpt|openai|gpt-?[0-9]|gemini|cursor|aider|codeium|windsurf|devin|codex|tabnine|codewhisperer|amazon q|jules'
-          pat="(^[[:space:]]*(co-authored-by|assisted-by|generated-by|signed-off-by)[[:space:]]*:.*($names|\bai\b|llm))|(generated (with|by|using) \[?($names))|(🤖)|(claude\.(com|ai)/)|(noreply@anthropic\.com)"
+          # Whole words only, and Devin and Jules only as their bot identities, so a person named Devin or Jules passes.
+          names='claude|anthropic|copilot|chatgpt|openai|gpt-?[0-9][a-z0-9.]*|gemini|cursor|aider|codeium|windsurf|devin[- ]?ai|codex|tabnine|codewhisperer|amazon q|google-labs-jules'
+          pat="(^[[:space:]]*(co-authored-by|assisted-by|generated-by|signed-off-by)[[:space:]]*:.*\b($names|ai|llm)\b)|(generated (with|by|using) \[?($names)\b)|(🤖)|(claude\.(com|ai)/)|(noreply@anthropic\.com)"
           case "$EVENT" in
             pull_request) range="$BASE..$HEAD" ;;
-            push) if [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]]; then range="$BEFORE..$AFTER"; else range="$AFTER"; fi ;;
+            push) if [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]]; then range="$BEFORE..$AFTER"; else range="$AFTER^!"; fi ;;  # a new branch: only the pushed commit
             *) range=HEAD ;;
           esac
           fail=0
