@@ -92,9 +92,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Serve only the game page, as a host would. Serving the checkout itself would let the
+      # spider crawl .git/ and the tests, which no real host publishes.
       - name: Serve the game
         run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 >/tmp/http.log 2>&1 &
+          mkdir -p /tmp/site/"$(dirname "$ZAP_PAGE")" && cp "$ZAP_PAGE" /tmp/site/"$ZAP_PAGE"
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/site >/tmp/http.log 2>&1 &
           for i in $(seq 1 20); do curl -sf "http://127.0.0.1:8080/$ZAP_PAGE" >/dev/null && exit 0; sleep 1; done
           echo "The page did not come up"; cat /tmp/http.log; exit 1
       - name: Run the ZAP baseline scan
