@@ -10,6 +10,10 @@
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
 [![One HTML file](https://img.shields.io/badge/one-HTML%20file-5e40be)](#run-it-build-it-test-it)
 [![Works offline](https://img.shields.io/badge/works-offline-2e7d32)](#run-it-build-it-test-it)
+[![CI](https://github.com/befields/idempotent/actions/workflows/ci.yml/badge.svg)](https://github.com/befields/idempotent/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/befields/idempotent/actions/workflows/codeql.yml/badge.svg)](https://github.com/befields/idempotent/actions/workflows/codeql.yml)
+[![Security](https://github.com/befields/idempotent/actions/workflows/security.yml/badge.svg)](https://github.com/befields/idempotent/actions/workflows/security.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/befields/idempotent/badge)](https://scorecard.dev/viewer/?uri=github.com/befields/idempotent)
 
 ### [▶ Play now](https://befields.github.io/arcade-remix/#play=idempotent)
 
@@ -142,6 +146,8 @@ Edit `src/` and rebuild; don't edit `idempotent.html` by hand.
 
 The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline` (`node tests/run-all.cjs rules ui` runs only some).
 
+CI runs everything on every pull request and every push to main, on GitHub-hosted runners: it rebuilds both editions from `src/` and checks the committed `idempotent.html` and `idempotent-open.html` match, runs all eight test groups in headless Chrome (one job per group, with `qrencode` for the QR check), and runs the security scans (CodeQL, dependency review, `npm audit`, a gitleaks secret scan and an OWASP ZAP baseline scan of the game). See [`SECURITY.md`](SECURITY.md) to report a problem.
+
 ## How it's made
 
 Plain HTML, CSS and JavaScript with no framework and no runtime dependencies. `tools/build.mjs` (no dependencies of its own) inlines the fonts, the six paintings, the logos, the QR encoder and the game into one file, and refuses to build if any network API shows up in the output. Music and sound effects are synthesized in the browser with the Web Audio API; progress and settings are kept in the browser's local storage. The tests drive headless Chrome with `puppeteer-core`.
@@ -159,6 +165,8 @@ tools/
   build.mjs       src/ → idempotent.html and idempotent-open.html
   install-linux.sh
 tests/            headless Chrome test groups and run-all.cjs
+.github/          CI and security workflows, Dependabot settings
+.zap/             OWASP ZAP baseline rules
 docs/
   facts.md        every simulated rule and fact card, with its source link
   security.md     the security review
