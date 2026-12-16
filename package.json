@@ -10,7 +10,8 @@
     "test:worlds": "node tests/run-all.cjs worlds",
     "test:booth": "node tests/run-all.cjs booth",
     "test:ui": "node tests/run-all.cjs ui easy",
-    "test:offline": "node tests/run-all.cjs offline"
+    "test:offline": "node tests/run-all.cjs offline",
+    "test:learning": "node tests/run-all.cjs learning"
   },
   "devDependencies": {
     "puppeteer-core": "26.1.0"

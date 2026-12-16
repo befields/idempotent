@@ -22,7 +22,8 @@ const { ok, launch, open, clean, done } = require('./lib.cjs');
       const asIs = await solve(id, 'as-is');
       if (id === 'w1-0') ok(asIs.stars.every(Boolean), 'w1-0: the warm-up play earns three stars just by pressing Run');
       else if (id.startsWith('w3')) ok(!asIs.stars.every(Boolean), `${id}: the starting job template misses a star (there is a real job to do)`);
-      else ok(!asIs.stars[0], `${id}: the starting play is not finished yet (there is a real job to do)`);
+      else if (await p.evaluate((id) => !!EASY[id].keyMistake, id)) ok(asIs.stars[0] && !asIs.stars[2], `${id}: the starting play uses shell: it reaches the desired state, but the second run changes something (the key mistake stays in Easy)`);
+      else ok(!asIs.stars.every(Boolean), `${id}: the starting play is not finished yet (there is a real job to do)`);
       ok((await solve(id, 'fix')).stars.every(Boolean), `${id}: doing the job earns all three stars`);
     }
     // Show me: after two misses it fills in, step by step, a play that works
@@ -42,7 +43,7 @@ const { ok, launch, open, clean, done } = require('./lib.cjs');
     const miss = await p.evaluate(async () => { startLevel('w1-2'); hideCard(); await runPlay(); hideCard(); backToEdit(); const one = !!document.querySelector('#showB'); await runPlay(); hideCard(); backToEdit(); return [one, !!document.querySelector('#showB'), [...document.querySelectorAll('#card button, #main button')].some((x) => x.textContent === 'Show me')]; });
     ok(!miss[0] && miss[1], 'Show me stays hidden after one miss and appears after the second');
     // plain words
-    const pw = await p.evaluate(() => { startLevel('w1-2'); hideCard(); return { tile: document.querySelector('#tray .tile[data-m=service] b').textContent, sub: document.querySelector('#tray .tile[data-m=service] small').textContent, task: document.querySelector('#tasks .plainT').textContent, todo: document.querySelector('.play .todo').textContent }; });
+    const pw = await p.evaluate(() => { startLevel('w1-3'); hideCard(); return { tile: document.querySelector('#tray .tile[data-m=service] b').textContent, sub: document.querySelector('#tray .tile[data-m=service] small').textContent, task: document.querySelector('#tasks .plainT').textContent, todo: document.querySelector('.play .todo').textContent }; });
     ok(pw.tile === '＋ Start or stop a service' && pw.sub === 'service', 'tiles say what they do in plain words, with the module name underneath');
     ok(pw.task === 'Install nginx' && /^Your job: /.test(pw.todo), 'each task has a plain title, and the board says what your job is');
     await p.click('#tasks [data-i="0"] .pv:nth-child(2)');
@@ -61,7 +62,7 @@ const { ok, launch, open, clean, done } = require('./lib.cjs');
     ok(true, 'switching mode during a puzzle restarts it in the new mode');
     clean(p, 'easy');
     const q = await open(b, { query: '?booth', store: { mode: 'expert' } });
-    ok(await q.evaluate(() => { boothStart(); return isEasy() && S.play.length === 1 && S.play[0].name === 'httpd'; }), 'booth mode always uses Easy, even if Expert was chosen');
+    ok(await q.evaluate(() => { boothStart(); return isEasy() && S.play.length === 1 && S.play[0].m === 'shell'; }), 'booth mode always uses Easy (and starts with the shell play), even if Expert was chosen');
     clean(q, 'easy booth');
   } finally { await b.close(); done(); }
 })().catch((e) => { console.error(e); process.exitCode = 1; });
