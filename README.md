@@ -27,11 +27,19 @@ One HTML file, fully offline: open `idempotent.html` in Chrome, Firefox, Edge or
 
 ## 🎓 What you'll learn
 
-- **Ansible modules:** the real `ansible.builtin` modules `dnf`, `service`, `lineinfile`, `user` and `shell`, and why `shell` is a tempting shortcut that never earns the gold.
-- **Idempotence:** a good play changes what's wrong and leaves what's right alone, so a second run reports `changed=0`.
-- **Plays and inventories:** task order, the `hosts:` pattern, groups and group variables such as `{{ app_pkg }}`.
-- **Handlers:** restart a service only when its config changed.
-- **Ansible Automation Platform:** job templates with inventory, project, playbook, credential, job type, limit and schedule, check-mode dry runs, and schedules that fix drift.
+The title screen says it in three lines:
+
+- Why a good Ansible play changes nothing the second time it runs, and why a shell command can’t promise that.
+- How to read a PLAY RECAP: ok, changed, failed and unreachable.
+- Modules, handlers, host groups, and job templates in Ansible Automation Platform.
+
+Each world card lists its objectives, and each puzzle card says in one line what that puzzle teaches:
+
+- **World 1, The Workbench:** Read ok, changed and failed, and a PLAY RECAP. · Choose a module over shell, so the second run changes nothing. · Put tasks in an order where each has what it needs.
+- **World 2, The Data Hall:** Aim a play at a group with its hosts: pattern. · Write one task for two groups with group_vars. · Restart a service only when its config changed, with a handler.
+- **World 3, The Control Room:** Fill in a job template in Ansible Automation Platform. · Narrow a job with Limit, and dry-run it with Check. · Let a schedule put drift right.
+
+The modules are the real `ansible.builtin` modules `dnf`, `service`, `lineinfile`, `user` and `shell`. Win or lose, every puzzle ends on its fact cards with links to the docs. Each world ends with a three-question check (booth mode: a two-question quick check), and then an end screen: what you can now do, every miss with the right answer and why, and where to go deeper. Quitting from the menu shows the same end screen. A question you miss comes back before the check ends, and a mistake you made in a puzzle brings its question into the next check.
 
 ## 🎮 How to play
 
@@ -61,7 +69,8 @@ Touch and mouse work throughout: every button is at least 44 px, and a phone hel
 **Easy** is the default, made for people who have never used Ansible:
 
 - a 30-second **warm-up** where the play is ready and you just press Run twice;
-- every play **starts almost done**, and a **Your job** box says the one thing to fix or add;
+- every play **starts almost done**, and a **Your job** box says what is wrong, not how to fix it: which module, setting or field is still your call;
+- the key mistake is kept: *First play* and *One line of config* start with a `shell` task, so you see the second run change things again, read why, and swap in the module;
 - **plain words**: tiles read *Install or remove a package* with `dnf` underneath, tasks get a plain title, and the picker explains every value (`present`: install it, `enabled: true`: start at boot);
 - **fewer choices**: only the tiles and values that puzzle needs;
 - **Show me** after two misses: it fixes the next thing and says why, at the cost of the middle star (never the gold);
@@ -69,7 +78,9 @@ Touch and mouse work throughout: every button is at least 44 px, and a phone hel
 
 **Expert** is every puzzle from an empty play, with module names only. Switch on the title card or in Settings; the current puzzle restarts in the new mode. Booth mode always uses Easy.
 
-The modules are real `ansible.builtin` modules: `dnf`, `service`, `lineinfile`, `user`, and `shell`, the tempting shortcut. Shell gets the job done but reports changed on every run, so it never earns the gold. So does `service` with `state: restarted`. **Show the YAML** shows your play as real Ansible YAML while you build it.
+The modules are real `ansible.builtin` modules: `dnf`, `service`, `lineinfile`, `user`, and `shell`, the tempting shortcut. Shell gets the job done but reports changed on every run, so it never earns the gold. So does `service` with `state: restarted`. The **YAML panel** is open by default (booth mode too) and shows your play as real Ansible YAML while you build it, with the line you just changed highlighted.
+
+**Mistakes teach.** Every run ends on a card that stays until you move on: what went wrong and why, naming the task (*Task 1, shell: dnf -y install nginx, reported changed on 4 hosts again… Use the dnf module with state: present*), then the fact cards with doc links, win or lose.
 
 ### Worlds
 
@@ -77,7 +88,7 @@ The modules are real `ansible.builtin` modules: `dnf`, `service`, `lineinfile`, 
 
 **World 2, The Data Hall:** web and database groups. *Pick your hosts* (the play's `hosts:` pattern), *One play, two apps* (group variables like `{{ app_pkg }}`), *Restart only on change* (a handler, notified only when the config changed), *Both tiers up*, and the boss *The whole hall* (six hosts, one of them down and reported as unreachable).
 
-**World 3, The Control Room:** the World 2 play is now `site.yml` in a Git project, run from Ansible Automation Platform. Instead of writing tasks you fill in a **job template** (inventory, project, playbook, credential, job type, limit, schedule) and press **Launch**. *Your first job template*, *Tonight: web only* (Limit), *Dry run first* (job type Check), *Drift happens* (a schedule fixes hand-made changes), and the boss *Lights-out operations* (twelve hosts and three waves of drift through the night). Wrong choices fail the way they would for real: no credential means every host is unreachable, the staging inventory leaves your fleet untouched, `ping.yml` changes nothing.
+**World 3, The Control Room:** the World 2 play is now `site.yml` in a Git project, run from Ansible Automation Platform. Instead of writing tasks you fill in a **job template** (inventory, project, playbook, credential, job type, limit, schedule) and press **Launch**. *Your first job template*, *Tonight: web only* (Limit), *Dry run first* (job type Check; on a server without the package yet, the dry run shows the later task failing, as real check mode does), *Drift happens* (a schedule fixes hand-made changes), and the boss *Lights-out operations* (twelve hosts and three waves of drift through the night). Wrong choices fail the way they would for real: no credential means every host is unreachable, the staging inventory leaves your fleet untouched, `ping.yml` changes nothing.
 
 Each world opens when the previous boss has a star. **Settings → Open every world and puzzle** opens them all for a demo.
 
@@ -122,7 +133,8 @@ The build writes two editions from the same source:
 Open with `?booth` (`idempotent.html?booth`), or turn it on in the staff menu. It stays on until it's turned off.
 
 - **Attract screen:** "Touch to play", swapping with today's top 10.
-- **A three-puzzle run** (puzzles 1, 2 and 4) with a relaxed 75-second clock each. When the clock runs out, your play runs as it is.
+- **A three-puzzle run** (puzzles 1, 2 and 4) with a relaxed 75-second clock each. When the clock runs out, your play runs as it is. Puzzles 1 and 4 start with a `shell` task, so every visitor meets the key mistake.
+- **A quick check and an end screen:** two questions (plus one for a mistake made in the run; a missed question comes back once), then what you can now do, your misses with the right answers, and a QR code to the docs.
 - **Today's top 10:** 3-letter initials only, typed on an on-screen keyboard.
 - **Resets itself:** after 50 seconds idle a countdown appears; at 60 seconds it goes back to the start.
 - **Locked down:** visitors can't change the theme, sound or motion. Fact cards show a QR code instead of a link, so the kiosk never leaves the game.
@@ -138,15 +150,15 @@ To play, open `idempotent.html` (or `idempotent-open.html`) in a browser. Nothin
 
 ```bash
 node tools/build.mjs        # src/ → idempotent.html and idempotent-open.html (fonts, art, logos and code inlined)
-npm ci && npm test          # eight headless Chrome groups, two at a time, about three minutes
+npm ci && npm test          # nine headless Chrome groups, two at a time, about four minutes
 tools/install-linux.sh      # ~/Games/Idempotent plus Idempotent and Idempotent Booth launchers
 ```
 
 Edit `src/` and rebuild; don't edit `idempotent.html` by hand.
 
-The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline` (`node tests/run-all.cjs rules ui` runs only some).
+The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline`, `learning` (`node tests/run-all.cjs rules ui` runs only some). `learning` checks the Arcade learning standard: the objectives, the key mistake in Easy and booth mode, that on-screen prompts alone don't win, that misses come back, honest check mode, and the end screen after a loss or a quit.
 
-CI runs everything on every pull request and every push to main, on GitHub-hosted runners: it rebuilds both editions from `src/` and checks the committed `idempotent.html` and `idempotent-open.html` match, runs all eight test groups in headless Chrome (one job per group, with `qrencode` for the QR check), and runs the security scans (CodeQL, dependency review and a gitleaks secret scan; an OWASP ZAP baseline scan of the game runs on pushes to main and weekly). See [`SECURITY.md`](SECURITY.md) to report a problem.
+CI runs everything on every pull request and every push to main, on GitHub-hosted runners: it rebuilds both editions from `src/` and checks the committed `idempotent.html` and `idempotent-open.html` match, runs all nine test groups in headless Chrome (one job per group, with `qrencode` for the QR check), and runs the security scans (CodeQL, dependency review and a gitleaks secret scan; an OWASP ZAP baseline scan of the game runs on pushes to main and weekly). See [`SECURITY.md`](SECURITY.md) to report a problem.
 
 ## How it's made
 
