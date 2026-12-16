@@ -154,6 +154,26 @@ button { font: inherit; color: inherit; }
 [data-theme=light] .yaml { background: rgba(255, 255, 255, .9); color: #1f1f1f; border: 1px solid var(--line); }
 .yaml .c { color: #9fd3a8; } [data-theme=light] .yaml .c { color: #1b6e36; }
 .yaml .k { color: #9ec7ff; } [data-theme=light] .yaml .k { color: #0b4a8f; }
+.yaml { position: relative; }
+.yaml .hl { background: rgba(240, 171, 0, .28); border-radius: 3px; box-shadow: -4px 0 0 #f0ab00; }
+[data-theme=light] .yaml .hl { background: rgba(240, 171, 0, .3); }
+/* long YAML lines wrap, so no line (or highlight) is hidden off the side of the play column */
+.yaml { white-space: pre-wrap; overflow-wrap: anywhere; }
+.learn-h { margin: 12px 0 2px; font-size: 1rem; }
+.world-goals { margin: 8px 0; } .world-goals summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.why-line { font-size: 1.02rem; line-height: 1.5; }
+.checkfail { border-left: 3px solid var(--fail); padding-left: 10px; }
+.learn { margin: 8px 0 6px; padding-left: 20px; } .learn li { margin: 3px 0; }
+.lv-learn { margin: 6px 0 0; font-weight: 600; }
+.note { font-size: .9rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; }
+.check-q pre, .check-q .code { font-family: var(--mono); white-space: pre; overflow: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .85rem; line-height: 1.4; }
+.check-opts { display: grid; gap: 8px; margin: 10px 0; }
+.check-opts button { text-align: left; min-height: 48px; padding: 8px 14px; white-space: pre-wrap; font-family: var(--mono); font-weight: 500; font-size: .9rem; }
+.verdict { font-weight: 700; font-family: "Red Hat Display"; }
+.misses { padding-left: 20px; } .misses li { margin: 6px 0; line-height: 1.4; }
+.deeper { padding-left: 20px; } .deeper li { margin: 4px 0; } .deeper a { color: var(--teal); font-weight: 700; }
+.deeper .qr { width: 92px; height: 92px; background: #fff; border-radius: 6px; padding: 4px; display: inline-block; vertical-align: middle; margin-left: 8px; }
+.deeper .qr svg { width: 100%; height: 100%; display: block; }
 
 /* run log */
 .log {
