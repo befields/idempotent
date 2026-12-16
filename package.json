@@ -5,12 +5,12 @@
   "description": "Idempotent: a Red Hat Ansible automation puzzle game in one offline HTML file",
   "scripts": {
     "test": "node tests/run-all.cjs",
-    "test:play": "node tests/run-all.cjs play",
+    "test:rules": "node tests/run-all.cjs rules",
     "test:sizes": "node tests/run-all.cjs sizes-dark sizes-light",
     "test:worlds": "node tests/run-all.cjs worlds",
     "test:booth": "node tests/run-all.cjs booth",
-    "test:settings": "node tests/run-all.cjs settings",
-    "test:qr": "node tests/run-all.cjs qr"
+    "test:ui": "node tests/run-all.cjs ui easy",
+    "test:offline": "node tests/run-all.cjs offline"
   },
   "devDependencies": {
     "puppeteer-core": "26.0.0"
