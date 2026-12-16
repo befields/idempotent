@@ -1,18 +1,56 @@
-# Idempotent
+<div align="center">
+
+<img src="docs/screenshots/title.webp" alt="Idempotent title screen: a lamp-lit model data center on a table, with the Play, How to play, Look, Settings and Scores buttons and the Easy and Expert switch" width="800">
+
+<h1><img src="icon/idempotent-512.png" alt="" width="40" align="center"> Idempotent</h1>
+
+**Bring a fleet of servers to its desired state with a short Ansible play. Then run it again: if nothing changes, you win the gold.**
+
+[![Play in your browser](https://img.shields.io/badge/play-in%20your%20browser-ee0000)](https://befields.github.io/arcade-remix/#play=idempotent)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue)](LICENSE)
+[![One HTML file](https://img.shields.io/badge/one-HTML%20file-5e40be)](#run-it-build-it-test-it)
+[![Works offline](https://img.shields.io/badge/works-offline-2e7d32)](#run-it-build-it-test-it)
+
+### [▶ Play now](https://befields.github.io/arcade-remix/#play=idempotent)
+
+</div>
+
+## What it is
 
 A Red Hat puzzle game about Ansible automation. A fleet of servers has to reach a **desired state**. You build a short Ansible play from module tiles and press **Run**. Every server lights up green (**ok**, already right), amber (**changed**, fixed) or red (**failed**, out of the play). If the whole fleet is right, the play runs a second time. If that second run changes nothing (`changed=0`), you win the gold star. That is idempotency.
 
-One HTML file, fully offline: open `idempotent.html` in Chrome, Firefox, Edge or Safari. No install, no network, no account.
+One HTML file, fully offline: open `idempotent.html` in Chrome, Firefox, Edge or Safari. No install, no network, no account. A sitting takes about 5 to 15 minutes.
 
-![Idempotent icon](icon/idempotent-512.png)
+## 🎓 What you'll learn
 
-## How to play
+- **Ansible modules:** the real `ansible.builtin` modules `dnf`, `service`, `lineinfile`, `user` and `shell`, and why `shell` is a tempting shortcut that never earns the gold.
+- **Idempotence:** a good play changes what's wrong and leaves what's right alone, so a second run reports `changed=0`.
+- **Plays and inventories:** task order, the `hosts:` pattern, groups and group variables such as `{{ app_pkg }}`.
+- **Handlers:** restart a service only when its config changed.
+- **Ansible Automation Platform:** job templates with inventory, project, playbook, credential, job type, limit and schedule, check-mode dry runs, and schedules that fix drift.
+
+## 🎮 How to play
 
 1. Read the **desired state**: what every server must look like.
 2. **Tap a module** (or drag it into your play) to add a task. Tasks run in the order you write them.
 3. **Tap a setting to change it.** Every setting in a task (`name:`, `state:`, `enabled:`…) is a list of choices, marked with ▾. Tapping it opens a picker that shows every value; pick one.
 4. Press **Run** and watch the run output and the real `PLAY RECAP`.
 5. Earn up to three stars: every host matches the desired state; in par tasks or fewer; the second run changes nothing.
+
+### Controls
+
+| Keys | Gamepad | What |
+| --- | --- | --- |
+| 1–5 | A on a module | Add a module |
+| R | Y | Run |
+| Tab, Enter | D-pad, A | Move between settings; Enter opens the picker |
+| ↑ ↓, Enter | D-pad, A | Pick a value in the open picker |
+| Esc | B or Start | Menu |
+| L | | Light or dark |
+| M | | Pause motion (also follows the system's reduced-motion setting) |
+| O, Shift+O | | Sound effects, music |
+
+Touch and mouse work throughout: every button is at least 44 px, and a phone held upright gets a Run bar fixed at the bottom of the screen.
 
 ### Easy and Expert
 
@@ -29,20 +67,7 @@ One HTML file, fully offline: open `idempotent.html` in Chrome, Firefox, Edge or
 
 The modules are real `ansible.builtin` modules: `dnf`, `service`, `lineinfile`, `user`, and `shell`, the tempting shortcut. Shell gets the job done but reports changed on every run, so it never earns the gold. So does `service` with `state: restarted`. **Show the YAML** shows your play as real Ansible YAML while you build it.
 
-| Keys | Gamepad | What |
-| --- | --- | --- |
-| 1–5 | A on a module | Add a module |
-| R | Y | Run |
-| Tab, Enter | D-pad, A | Move between settings; Enter opens the picker |
-| ↑ ↓, Enter | D-pad, A | Pick a value in the open picker |
-| Esc | B or Start | Menu |
-| L | | Light or dark |
-| M | | Pause motion (also follows the system's reduced-motion setting) |
-| O, Shift+O | | Sound effects, music |
-
-Touch works throughout: every button is at least 44 px, and a phone held upright gets a Run bar fixed at the bottom of the screen.
-
-## Worlds and looks
+### Worlds
 
 **World 1, The Workbench:** five puzzles on one group of web servers. *First play* (install a package; one server already has it), *Up and running* (order matters), *Start at boot* (one task, two settings), *One line of config* (lineinfile, and why restarted breaks the gold), and the boss *The whole bench* (six different servers, remove telnet, add a user).
 
@@ -52,11 +77,43 @@ Touch works throughout: every button is at least 44 px, and a phone held upright
 
 Each world opens when the previous boss has a star. **Settings → Open every world and puzzle** opens them all for a demo.
 
-**Music:** each world has its own calm, synthesized piece: *Lamplight* for the Workbench, *Cold Aisle* (echoing, night-time) for the Data Hall and *Dusk Shift* (soft electric piano and brushed hats) for the Control Room.
+### Looks and music
 
 **Look:** the game is painted, not pixel art. It has three places to play in, each with a night and a day version: the **Workbench** (a lamp-lit model data center on a table), the **Data hall** and the **Control room**. Each world uses its own place, and the **Look** button lets you play any world in any of them.
 
-## Booth mode
+**Music:** each world has its own calm, synthesized piece: *Lamplight* for the Workbench, *Cold Aisle* (echoing, night-time) for the Data Hall and *Dusk Shift* (soft electric piano and brushed hats) for the Control Room.
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/warm-up.webp" alt="The warm-up puzzle in World 1: the desired state (nginx installed on every host) on the left, the ready-made play on the right, and a How it works card explaining green ok, amber changed and the second run"></td>
+    <td width="50%"><img src="docs/screenshots/worlds.webp" alt="The Worlds screen: The Workbench, The Data Hall and The Control Room, the last two still locked"></td>
+  </tr>
+  <tr>
+    <td align="center">Warm-up: the play is ready, press Run</td>
+    <td align="center">Three worlds, each opened by the previous boss</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/title.webp" alt="Title screen of the Red Hat edition, with the Red Hat and Ansible Automation Platform logos"></td>
+    <td width="50%"><img src="docs/screenshots/title-general-edition.webp" alt="Title screen of the general edition, the same game with no logos"></td>
+  </tr>
+  <tr>
+    <td align="center">Red Hat edition</td>
+    <td align="center">General edition</td>
+  </tr>
+</table>
+
+## Two editions
+
+The build writes two editions from the same source:
+
+| File | Edition | What's different |
+| --- | --- | --- |
+| `idempotent.html` | Red Hat edition | Shows the official Red Hat and Ansible Automation Platform logos. |
+| `idempotent-open.html` | General edition | The same game and facts with no logos and no Red Hat wording in the game's own branding. Facts that name Red Hat products stay. |
+
+## 🏟️ Booth mode
 
 Open with `?booth` (`idempotent.html?booth`), or turn it on in the staff menu. It stays on until it's turned off.
 
@@ -71,11 +128,9 @@ Open with `?booth` (`idempotent.html?booth`), or turn it on in the staff menu. I
 google-chrome --kiosk --app="file://$HOME/Games/Idempotent/idempotent.html?booth"
 ```
 
-## Facts
+## Run it, build it, test it
 
-Every rule the game simulates and every fact card it shows was checked against the official docs (Red Hat Ansible Automation Platform 2.7 on docs.redhat.com, and the `ansible.builtin` module docs). Each one is listed with its link in [`docs/facts.md`](docs/facts.md). The security review is [`docs/security.md`](docs/security.md), and the notices for the Red Hat fonts, logos and art are in [`NOTICE.md`](NOTICE.md).
-
-## Build, test, install
+To play, open `idempotent.html` (or `idempotent-open.html`) in a browser. Nothing else is needed.
 
 ```bash
 node tools/build.mjs        # src/ → idempotent.html and idempotent-open.html (fonts, art, logos and code inlined)
@@ -85,8 +140,60 @@ tools/install-linux.sh      # ~/Games/Idempotent plus Idempotent and Idempotent 
 
 Edit `src/` and rebuild; don't edit `idempotent.html` by hand.
 
-The build writes two editions. `idempotent.html` is the Red Hat edition, with the Red Hat and Ansible Automation Platform logos. `idempotent-open.html` is the general edition: the same game and facts with no logos. The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline` (`node tests/run-all.cjs rules ui` runs only some).
+The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline` (`node tests/run-all.cjs rules ui` runs only some).
 
-## Licence
+## How it's made
 
-Apache License 2.0 for the code and original content (see `LICENSE`); the exceptions are listed in `NOTICE.md`. To help, see `CONTRIBUTING.md`.
+Plain HTML, CSS and JavaScript with no framework and no runtime dependencies. `tools/build.mjs` (no dependencies of its own) inlines the fonts, the six paintings, the logos, the QR encoder and the game into one file, and refuses to build if any network API shows up in the output. Music and sound effects are synthesized in the browser with the Web Audio API; progress and settings are kept in the browser's local storage. The tests drive headless Chrome with `puppeteer-core`.
+
+```text
+src/
+  shell.html      page skeleton with placeholders the build fills in
+  game.js         the puzzles, the Ansible simulation, the interface, sound and music
+  style.css       layout, light and dark themes
+  fonts.css       Red Hat Display and Red Hat Text
+  logos.json      official logos (Red Hat edition only)
+  qr.js           QR encoder for booth-mode fact cards
+  art/            six background paintings (three places, night and day)
+tools/
+  build.mjs       src/ → idempotent.html and idempotent-open.html
+  install-linux.sh
+tests/            headless Chrome test groups and run-all.cjs
+docs/
+  facts.md        every simulated rule and fact card, with its source link
+  security.md     the security review
+  screenshots/    images for this README
+icon/             game icon (SVG and 512 px PNG)
+licenses/         Red Hat fonts licence (OFL)
+```
+
+### Facts
+
+Every rule the game simulates and every fact card it shows was checked against the official docs (Red Hat Ansible Automation Platform 2.7 on docs.redhat.com, and the `ansible.builtin` module docs). Each one is listed with its link in [`docs/facts.md`](docs/facts.md). The security review is [`docs/security.md`](docs/security.md), and the notices for the Red Hat fonts, logos and art are in [`NOTICE.md`](NOTICE.md).
+
+## 🤝 Contribute
+
+Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first: small pull requests, one idea each, every fact checked against the official docs, and both editions kept working.
+
+**Help wanted:**
+
+- New puzzles for a world
+- More simulated modules
+- Easy-mode wording
+- Music for a new world
+
+**Found a bug?** Open an issue on GitHub with what you did, what you expected and what happened, plus your browser and which edition (`idempotent.html` or `idempotent-open.html`). A screenshot helps.
+
+## Part of the Red Hat Arcade Remix
+
+Idempotent is one of the games in the [Red Hat Arcade Remix](https://befields.github.io/arcade-remix/), a collection of small games that run in the browser. The arcade's source is at [github.com/befields/arcade-remix](https://github.com/befields/arcade-remix).
+
+## Licence and credits
+
+Apache License 2.0 for the code and original content (see [`LICENSE`](LICENSE)); the exceptions are listed in [`NOTICE.md`](NOTICE.md). These are not covered by it and keep their own terms:
+
+- the official Red Hat and Red Hat Ansible Automation Platform logos (Red Hat trademarks);
+- the Red Hat fonts (SIL Open Font License 1.1, see `licenses/`);
+- the six background paintings in `src/art/`, made with Magnific (see "Art" in `NOTICE.md`).
+
+The game code, the interface and the music (synthesized in the browser) are original work made for this game. The QR encoder is carried over from Benny Fields' Gatekeeper.
