@@ -19,3 +19,10 @@ The six background paintings in `src/art/` (three places, each by night and by d
 ## Everything else
 
 The game code, the interface and the music (synthesized in the browser) are original work made for this game. The QR encoder is carried over from Benny Fields' Gatekeeper.
+
+## Licence
+
+The code, original art, music, sound effects, levels and text in this repository are licensed under the Apache License 2.0 (see `LICENSE`). These are not covered by it and keep their own terms:
+- the official Red Hat and Red Hat Ansible Automation Platform logos (Red Hat trademarks);
+- the Red Hat fonts (SIL Open Font License 1.1, see `licenses/`);
+- the six background paintings in `src/art/`, made with Magnific (see "Art" above).

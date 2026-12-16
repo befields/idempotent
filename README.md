@@ -86,3 +86,7 @@ tools/install-linux.sh      # ~/Games/Idempotent plus Idempotent and Idempotent 
 Edit `src/` and rebuild; don't edit `idempotent.html` by hand.
 
 The build writes two editions. `idempotent.html` is the Red Hat edition, with the Red Hat and Ansible Automation Platform logos. `idempotent-open.html` is the general edition: the same game and facts with no logos. The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline` (`node tests/run-all.cjs rules ui` runs only some).
+
+## Licence
+
+Apache License 2.0 for the code and original content (see `LICENSE`); the exceptions are listed in `NOTICE.md`. To help, see `CONTRIBUTING.md`.
