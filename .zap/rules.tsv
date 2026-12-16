@@ -11,3 +11,5 @@
 10094	IGNORE	(Base64 disclosure: a single-file game embeds its fonts and images as base64 data URIs)
 10109	IGNORE	(Modern web application: informational, the game is a JavaScript app by design)
 90005	IGNORE	(Sec-Fetch-Dest missing: about the scanner's own requests, informational)
+10027	IGNORE	(Suspicious comments: matches plain English words such as from, where and later in code comments)
+10055	IGNORE	(CSP directives: frame-ancestors only works as a host header, not in the game's CSP meta tag; a single-file game needs inline styles and scripts)
