@@ -146,7 +146,7 @@ Edit `src/` and rebuild; don't edit `idempotent.html` by hand.
 
 The tests need Google Chrome at `/usr/bin/google-chrome` (or set `CHROME_PATH`) and `qrencode` for the QR check. Test groups: `rules`, `worlds`, `easy`, `ui`, `sizes-dark`, `sizes-light`, `booth`, `offline` (`node tests/run-all.cjs rules ui` runs only some).
 
-CI runs everything on every pull request and every push to main, on GitHub-hosted runners: it rebuilds both editions from `src/` and checks the committed `idempotent.html` and `idempotent-open.html` match, runs all eight test groups in headless Chrome (one job per group, with `qrencode` for the QR check), and runs the security scans (CodeQL, dependency review, `npm audit`, a gitleaks secret scan and an OWASP ZAP baseline scan of the game). See [`SECURITY.md`](SECURITY.md) to report a problem.
+CI runs everything on every pull request and every push to main, on GitHub-hosted runners: it rebuilds both editions from `src/` and checks the committed `idempotent.html` and `idempotent-open.html` match, runs all eight test groups in headless Chrome (one job per group, with `qrencode` for the QR check), and runs the security scans (CodeQL, dependency review and a gitleaks secret scan; an OWASP ZAP baseline scan of the game runs on pushes to main and weekly). See [`SECURITY.md`](SECURITY.md) to report a problem.
 
 ## How it's made
 

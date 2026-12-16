@@ -94,27 +94,6 @@ jobs:
           if [ $fail = 1 ]; then echo "Remove those lines (reword the commits, edit the description) and push again."; exit 1; fi
           echo "No tool attribution in $(git rev-list --count "$range") commit(s)$([ "$EVENT" = pull_request ] && echo ' or the pull request text')."
 
-  npm-audit:
-    name: npm audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - name: Audit dependencies (moderate and above)
-        run: |
-          if [ -f package-lock.json ]; then
-            npm audit --audit-level=moderate
-          else
-            echo "No package-lock.json: this game has no npm dependencies."
-          fi
-
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
@@ -136,6 +115,9 @@ jobs:
 
   zap-baseline:
     name: OWASP ZAP baseline
+    # Not on pull requests: the scan pulls the latest ZAP release, so a new ZAP rule could fail
+    # unrelated pull requests. Runs on every push to main, weekly and on demand instead.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
