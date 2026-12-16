@@ -66,15 +66,19 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          tools='claude|anthropic|copilot|chatgpt|openai|gpt-?[0-9]|gemini|cursor|aider|codeium|windsurf|devin|codex|tabnine|codewhisperer|amazon q|jules|\bai\b|llm'
-          pat="(^[[:space:]]*(co-authored-by|assisted-by|generated-by|signed-off-by)[[:space:]]*:.*($tools))|(generated (with|by|using).*($tools))|(🤖)|(claude\.(com|ai)/)|(noreply@anthropic\.com)"
+          # Tool names; the generic words (AI, LLM) count only on a trailer line. A footer counts only when the name
+          # comes right after "generated with/by/using", so ordinary text that mentions AI doesn't.
+          names='claude|anthropic|copilot|chatgpt|openai|gpt-?[0-9]|gemini|cursor|aider|codeium|windsurf|devin|codex|tabnine|codewhisperer|amazon q|jules'
+          pat="(^[[:space:]]*(co-authored-by|assisted-by|generated-by|signed-off-by)[[:space:]]*:.*($names|\bai\b|llm))|(generated (with|by|using) \[?($names))|(🤖)|(claude\.(com|ai)/)|(noreply@anthropic\.com)"
           case "$EVENT" in
             pull_request) range="$BASE..$HEAD" ;;
             push) if [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]]; then range="$BEFORE..$AFTER"; else range="$AFTER"; fi ;;
             *) range=HEAD ;;
           esac
           fail=0
-          for c in $(git rev-list "$range"); do
+          # its own assignment, so a failing git (an unknown commit) stops the step instead of passing with no commits
+          commits=$(git rev-list "$range")
+          for c in $commits; do
             if hits=$(git log -1 --format=%B "$c" | grep -inE "$pat"); then
               echo "::error::commit $(git log -1 --format='%h %s' "$c") carries tool attribution:"; echo "$hits"; fail=1
             fi
