@@ -18,7 +18,7 @@ The six background paintings in `src/art/` (three places, each by night and by d
 
 ## Everything else
 
-The game code, the interface and the music (synthesized in the browser) are original work made for this game. The QR encoder is carried over from Benny Fields' Gatekeeper.
+The game code, the interface and the music (synthesized in the browser) are original work made for this game. The QR encoder is carried over from Gatekeeper: Lumen Bay, another Arcade Remix game.
 
 ## Licence
 

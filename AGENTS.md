@@ -6,19 +6,20 @@ Read `CONTRIBUTING.md` too; everything there applies. If the two ever disagree, 
 
 ## Project
 
-- Source: `src/`.
-- `idempotent.html` and `idempotent-open.html` are built by `node tools/build.mjs`. Never edit them by hand.
+- Source: `src/` (`shell.html`, `game.js`, `style.css`, `fonts.css`, `logos.json`, `qr.js` and the paintings in `art/`).
+- `idempotent.html` (Red Hat edition) and `idempotent-open.html` (general edition) are built by `node tools/build.mjs`. Rebuild them and commit them with your change; never edit them by hand.
+- Every simulated rule and fact card has its source in `docs/facts.md`. Test groups and the repo layout are in `docs/development.md`.
 
 ```bash
 npm ci
-node tools/build.mjs   # both editions
+node tools/build.mjs   # src/ → idempotent.html and idempotent-open.html
 npm test               # every test group, Red Hat edition
 IDEM_FILE="$PWD/idempotent-open.html" npm test   # the same groups on the general edition
 ```
 
-Node.js 22 or later. The browser tests use Google Chrome; set `CHROME_PATH` if it is not at `/usr/bin/google-chrome`. The tests are heavy, so run one group at a time on a small machine.
+Node.js 22 or later. The browser tests use Google Chrome; set `CHROME_PATH` if it is not at `/usr/bin/google-chrome`. The QR check also needs `qrencode`. The tests are heavy, so run one group at a time on a small machine (`node tests/run-all.cjs <group>`).
 
-**Editions.** Both editions must keep working. The Red Hat edition shows the official logos; the general edition shows none. CI runs every test group on both.
+**Editions.** Both editions must keep working. The Red Hat edition shows the official Red Hat and Ansible Automation Platform logos; the general edition shows none. CI runs every test group on both.
 
 **House rules.** See "House rules" in `CONTRIBUTING.md`: one offline file, no network calls, tracking or external scripts; keyboard, touch, light and dark modes and reduced motion keep working.
 
