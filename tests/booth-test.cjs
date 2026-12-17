@@ -13,14 +13,23 @@ const { ok, launch, open, clean, done } = require('./lib.cjs');
     ok(await p.evaluate(() => S.boothRun && L().id === 'w1-1'), 'Touch to play starts the booth run at puzzle 1');
     await p.click('#card .cta');
     ok(await p.$eval('#clock', (e) => /^\d:\d\d$/.test(e.textContent)), 'a relaxed clock shows in booth mode');
-    const sols = { 'w1-1': [['dnf', { name: 'nginx' }]], 'w1-2': [['dnf', {}], ['service', {}]], 'w1-4': [['dnf', {}], ['lineinfile', {}], ['service', { enabled: true }]] };
+    const sols = { 'w1-1': [['dnf', { name: 'nginx' }]], 'w1-2': [['dnf', { name: 'nginx' }], ['service', {}]], 'w1-4': [['dnf', {}], ['lineinfile', {}], ['service', { enabled: true }]] };
     for (const id of ['w1-1', 'w1-2', 'w1-4']) {
       await p.evaluate(async (sol) => { hideCard(); S.play = []; for (const [m, o] of sol) { addTask(m); Object.assign(S.play[S.play.length - 1], o); } render(); await runPlay(); }, sols[id]);
       ok(await p.$$eval('#card .facts .qr svg', (q) => q.length) === 3, `${id}: booth fact cards show QR codes instead of links`);
       ok(await p.$$eval('#card .facts a', (a) => a.length) === 0, `${id}: no links that would leave the kiosk`);
       await p.click('#card .cta');
     }
-    ok(await p.$eval('#card .initials', (e) => e.textContent) === '___', 'after three puzzles it asks for initials');
+    // the quick check, then the teaching end screen, then initials
+    const st = await p.evaluate(() => ({ k: document.querySelector('#screen').dataset.kind, t: CHK.total }));
+    ok(st.k === 'check' && st.t >= 2, `after three puzzles a quick check asks at least two questions ${JSON.stringify(st)}`);
+    for (let i = 0; i < 6 && await p.evaluate(() => document.querySelector('#screen').dataset.kind === 'check'); i++) {
+      await p.evaluate(() => { if (CHK.cur && document.querySelector('#card .opt-a')) document.querySelector(`#card .opt-a[data-i="${CHECKQ[CHK.cur.id].a}"]`).click(); else document.querySelector('#card .cta').click(); });
+    }
+    ok(await p.evaluate(() => document.querySelector('#screen').dataset.kind === 'debrief' && /You can now/.test(document.querySelector('#card').textContent)), 'the booth run ends on the teaching end screen');
+    ok(await p.$$eval('#card .deeper .qr svg', (q) => q.length) === 1 && await p.$$eval('#card .deeper a', (a) => a.length) === 0, 'the end screen points deeper with a QR code, not a link');
+    await p.click('#card .cta');
+    ok(await p.$eval('#card .initials', (e) => e.textContent) === '___', 'then it asks for initials');
     for (const c of ['B', 'F', 'Z']) await p.evaluate((c) => [...document.querySelectorAll('#card .keys button')].find((x) => x.textContent === c).click(), c);
     ok(await p.$eval('#card .initials', (e) => e.textContent) === 'BFZ', 'the on-screen keyboard types initials');
     await p.click('#card .cta');

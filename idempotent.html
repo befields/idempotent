@@ -185,6 +185,26 @@ button { font: inherit; color: inherit; }
 [data-theme=light] .yaml { background: rgba(255, 255, 255, .9); color: #1f1f1f; border: 1px solid var(--line); }
 .yaml .c { color: #9fd3a8; } [data-theme=light] .yaml .c { color: #1b6e36; }
 .yaml .k { color: #9ec7ff; } [data-theme=light] .yaml .k { color: #0b4a8f; }
+.yaml { position: relative; }
+.yaml .hl { background: rgba(240, 171, 0, .28); border-radius: 3px; box-shadow: -4px 0 0 #f0ab00; }
+[data-theme=light] .yaml .hl { background: rgba(240, 171, 0, .3); }
+/* long YAML lines wrap, so no line (or highlight) is hidden off the side of the play column */
+.yaml { white-space: pre-wrap; overflow-wrap: anywhere; }
+.learn-h { margin: 12px 0 2px; font-size: 1rem; }
+.world-goals { margin: 8px 0; } .world-goals summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.why-line { font-size: 1.02rem; line-height: 1.5; }
+.checkfail { border-left: 3px solid var(--fail); padding-left: 10px; }
+.learn { margin: 8px 0 6px; padding-left: 20px; } .learn li { margin: 3px 0; }
+.lv-learn { margin: 6px 0 0; font-weight: 600; }
+.note { font-size: .9rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; }
+.check-q pre, .check-q .code { font-family: var(--mono); white-space: pre; overflow: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: .85rem; line-height: 1.4; }
+.check-opts { display: grid; gap: 8px; margin: 10px 0; }
+.check-opts button { text-align: left; min-height: 48px; padding: 8px 14px; white-space: pre-wrap; font-family: var(--mono); font-weight: 500; font-size: .9rem; }
+.verdict { font-weight: 700; font-family: "Red Hat Display"; }
+.misses { padding-left: 20px; } .misses li { margin: 6px 0; line-height: 1.4; }
+.deeper { padding-left: 20px; } .deeper li { margin: 4px 0; } .deeper a { color: var(--teal); font-weight: 700; }
+.deeper .qr { width: 92px; height: 92px; background: #fff; border-radius: 6px; padding: 4px; display: inline-block; vertical-align: middle; margin-left: 8px; }
+.deeper .qr svg { width: 100%; height: 100%; display: block; }
 
 /* run log */
 .log {
@@ -695,9 +715,12 @@ const W3_GOALS = ['Every host matches the desired state', 'The job template was 
 const WORLDS = [
   {
     id: 'bench', name: 'The Workbench', look: 'diorama', blurb: 'One group of web servers. Learn ok, changed and failed.',
+    
+    learn: ['Read ok, changed and failed, and a PLAY RECAP.', 'Choose a module over shell, so the second run changes nothing.', 'Put tasks in an order where each has what it needs.'],
+    canNow: ['spot a task that isn’t idempotent: shell, echo >> or state: restarted.', 'read a PLAY RECAP, and say what changed=1 on a second run means.', 'order tasks so a package is installed before it is configured or started.'],
     levels: [
       {
-        id: 'w1-0', title: 'Warm-up: press Run', par: 1, easyOnly: true,
+        id: 'w1-0', learn: 'What ok and changed mean, and why the play runs twice.', title: 'Warm-up: press Run', par: 1, easyOnly: true,
         intro: 'Three web servers need nginx. One already has it. The play is ready: press Run and watch each server.',
         newHere: ['Green ok: the server was already right, so Ansible left it alone.', 'Amber changed: Ansible fixed it.', 'Then the play runs a second time. If nothing changes, that’s idempotency, and you win the gold star.'],
         hosts: [{ n: 'web1' }, { n: 'web2', pkgs: ['nginx'] }, { n: 'web3' }],
@@ -707,7 +730,7 @@ const WORLDS = [
         facts: ['idem', 'recap'],
       },
       {
-        id: 'w1-1', title: 'First play', par: 1,
+        id: 'w1-1', learn: 'Why a module beats a shell command: the second run tells you.', title: 'First play', par: 1,
         intro: 'Four web servers. Get nginx installed on all of them. One already has it: watch what Ansible does there.',
         newHere: ['Tap a module to add it to your play as a task.', 'Every setting (name:, state:) is a choice: tap it to see all its values and pick one.', 'Press Run. Green ok means already right, amber changed means fixed.'],
         hosts: [{ n: 'web1' }, { n: 'web2', pkgs: ['nginx'] }, { n: 'web3' }, { n: 'web4' }],
@@ -717,7 +740,7 @@ const WORLDS = [
         facts: ['idem', 'recap', 'shell'],
       },
       {
-        id: 'w1-2', title: 'Up and running', par: 2,
+        id: 'w1-2', learn: 'Tasks run in the order you write them, and a failed host leaves the play.', title: 'Up and running', par: 2,
         intro: 'nginx must be installed and running. Some servers are halfway there. Tasks run in the order you write them.',
         hosts: [{ n: 'web1', pkgs: ['nginx'], run: ['nginx'] }, { n: 'web2', pkgs: ['nginx'] }, { n: 'web3' }, { n: 'web4' }],
         want: [{ k: 'pkg', v: 'nginx' }, { k: 'run', v: 'nginx' }],
@@ -726,7 +749,7 @@ const WORLDS = [
         facts: ['order', 'failhost', 'svc'],
       },
       {
-        id: 'w1-3', title: 'Start at boot', par: 2,
+        id: 'w1-3', learn: 'One service task can start a service now and at every boot.', title: 'Start at boot', par: 2,
         intro: 'After a reboot nginx must come back by itself. One task can start a service and enable it at boot.',
         hosts: [{ n: 'web1', pkgs: ['nginx'], run: ['nginx'] }, { n: 'web2', pkgs: ['nginx'], en: ['nginx'] }, { n: 'web3' }, { n: 'web4', pkgs: ['nginx'], run: ['nginx'], en: ['nginx'] }, { n: 'web5' }],
         want: [{ k: 'pkg', v: 'nginx' }, { k: 'run', v: 'nginx' }, { k: 'boot', v: 'nginx' }],
@@ -735,7 +758,7 @@ const WORLDS = [
         facts: ['svc', 'idem', 'module'],
       },
       {
-        id: 'w1-4', title: 'One line of config', par: 3,
+        id: 'w1-4', learn: 'Put a line in a file once, however often the play runs.', title: 'One line of config', par: 3,
         intro: 'Security wants nginx to stop advertising its version: server_tokens off; must be in nginx.conf. The file only exists once nginx is installed.',
         hosts: [{ n: 'web1', pkgs: ['nginx'], run: ['nginx'], en: ['nginx'] }, { n: 'web2', pkgs: ['nginx'], run: ['nginx'], en: ['nginx'], lines: { '/etc/nginx/nginx.conf': ['server_tokens off;'] } }, { n: 'web3' }, { n: 'web4', pkgs: ['nginx'] }],
         want: [{ k: 'pkg', v: 'nginx' }, { k: 'line', f: '/etc/nginx/nginx.conf', v: 'server_tokens off;' }, { k: 'run', v: 'nginx' }, { k: 'boot', v: 'nginx' }],
@@ -743,9 +766,10 @@ const WORLDS = [
         vals: { ...W1_TILES, file: ['/etc/nginx/nginx.conf', '/etc/httpd/conf/httpd.conf', '/etc/motd'], line: ['server_tokens off;', 'ServerTokens Prod'], cmd: ["echo 'server_tokens off;' >> /etc/nginx/nginx.conf", 'systemctl enable --now nginx'] },
         hints: ['Install first, then set the line, then start and enable.', 'lineinfile adds a line only when it is missing. A restarted service always reports changed, even when nothing else did.'],
         facts: ['line', 'svc', 'shell'],
+        note: 'Simplification: a real nginx reads a changed config only after a reload or a restart. Here it doesn’t matter yet; in World 2 you do it properly, with a handler.',
       },
       {
-        id: 'w1-5', title: 'The whole bench', par: 5, boss: true,
+        id: 'w1-5', learn: 'Remove a package and add a user, the idempotent way.', title: 'The whole bench', par: 5, boss: true,
         intro: 'Six servers, all different. Bring every one to the full desired state, and remove telnet: it sends passwords in clear text.',
         hosts: [
           { n: 'web1', pkgs: ['nginx', 'telnet'], run: ['nginx'] },
@@ -765,9 +789,12 @@ const WORLDS = [
   },
   {
     id: 'hall', name: 'The Data Hall', look: 'hall', blurb: 'Web and database groups, variables, handlers and a host that’s down.',
+    
+    learn: ['Aim a play at a group with its hosts: pattern.', 'Write one task for two groups with group_vars.', 'Restart a service only when its config changed, with a handler.'],
+    canNow: ['point at the line that fires a handler (notify), and say when it runs.', 'aim a play at a group with hosts:, and fit both groups with {{ app_pkg }}.', 'explain why one host that is down doesn’t stop the play.'],
     levels: [
       {
-        id: 'w2-1', title: 'Pick your hosts', par: 1, hostsChoice: ['all', 'web', 'db'], defHosts: 'all',
+        id: 'w2-1', learn: 'A play’s hosts: pattern decides which servers it touches.', title: 'Pick your hosts', par: 1, hostsChoice: ['all', 'web', 'db'], defHosts: 'all',
         intro: 'The hall has two groups: web and db. The database servers need mariadb-server. The web servers must not get it.',
         newHere: ['Hosts now belong to groups: web and db.', 'Your play’s hosts: setting chooses which group the play runs on. Tap it to choose.'],
         hosts: [{ n: 'web1' }, { n: 'web2' }, { n: 'web3' }, { n: 'db1', g: 'db' }, { n: 'db2', g: 'db', pkgs: ['mariadb-server'] }],
@@ -777,7 +804,7 @@ const WORLDS = [
         facts: ['pattern', 'order', 'idem'],
       },
       {
-        id: 'w2-2', title: 'One play, two apps', par: 1, hostsChoice: ['all', 'web', 'db'], defHosts: 'all', vars: HALL_VARS,
+        id: 'w2-2', learn: 'Group variables let one task fit two kinds of server.', title: 'One play, two apps', par: 1, hostsChoice: ['all', 'web', 'db'], defHosts: 'all', vars: HALL_VARS,
         intro: 'Web servers need nginx, database servers need mariadb-server, and neither may get the other’s. Do it with one task in one play.',
         newHere: ['Each group has its own variables (group_vars), shown on the left.', 'A setting can be a variable like {{ app_pkg }}: every host fills in its own group’s value.'],
         hosts: [{ n: 'web1' }, { n: 'web2', pkgs: ['nginx'] }, { n: 'web3' }, { n: 'db1', g: 'db' }, { n: 'db2', g: 'db' }],
@@ -787,7 +814,7 @@ const WORLDS = [
         facts: ['groupvars', 'pattern', 'idem'],
       },
       {
-        id: 'w2-3', title: 'Restart only on change', par: 1, vars: HALL_VARS, handlers: true,
+        id: 'w2-3', learn: 'Handlers restart a service only when its config changed.', title: 'Restart only on change', par: 1, vars: HALL_VARS, handlers: true,
         intro: 'nginx is running on every web server, but server_tokens off; must be in its config, and nginx must be running that latest config. web3 already is.',
         newHere: ['A task can notify a handler. The handler runs once, at the end, and only on hosts where that task changed something.', 'This play has one handler: Restart app, which restarts {{ app_svc }}.'],
         hosts: [{ n: 'web1', pkgs: ['nginx'], run: ['nginx'], en: ['nginx'] }, { n: 'web2', pkgs: ['nginx'], run: ['nginx'], en: ['nginx'] }, { n: 'web3', pkgs: ['nginx'], run: ['nginx'], en: ['nginx'], lines: { '/etc/nginx/nginx.conf': ['server_tokens off;'] } }, { n: 'web4', pkgs: ['nginx'], run: ['nginx'], en: ['nginx'] }],
@@ -798,7 +825,7 @@ const WORLDS = [
         facts: ['handler', 'svc', 'idem'],
       },
       {
-        id: 'w2-4', title: 'Both tiers up', par: 2, hostsChoice: ['all', 'web', 'db'], defHosts: 'all', vars: HALL_VARS,
+        id: 'w2-4', learn: 'Variables work in any module, not just dnf.', title: 'Both tiers up', par: 2, hostsChoice: ['all', 'web', 'db'], defHosts: 'all', vars: HALL_VARS,
         intro: 'Each tier needs its app installed, running and starting at boot: nginx on web, mariadb on db. Two tasks, one play.',
         hosts: [{ n: 'web1' }, { n: 'web2', pkgs: ['nginx'], run: ['nginx'] }, { n: 'db1', g: 'db', pkgs: ['mariadb-server'] }, { n: 'db2', g: 'db' }],
         want: { web: [{ k: 'pkg', v: 'nginx' }, { k: 'run', v: 'nginx' }, { k: 'boot', v: 'nginx' }], db: [{ k: 'pkg', v: 'mariadb-server' }, { k: 'run', v: 'mariadb' }, { k: 'boot', v: 'mariadb' }] },
@@ -807,7 +834,7 @@ const WORLDS = [
         facts: ['groupvars', 'svc', 'module'],
       },
       {
-        id: 'w2-5', title: 'The whole hall', par: 4, boss: true, hostsChoice: ['all', 'web', 'db'], defHosts: 'all', vars: HALL_VARS, handlers: true,
+        id: 'w2-5', learn: 'A host that is down is unreachable, and the play carries on.', title: 'The whole hall', par: 4, boss: true, hostsChoice: ['all', 'web', 'db'], defHosts: 'all', vars: HALL_VARS, handlers: true,
         intro: 'Six servers, two tiers, one play. Every host: its app installed, its config line in place and loaded, running at boot, and no telnet. db3 is down for maintenance tonight.',
         newHere: ['A host Ansible can’t reach is reported as unreachable. The play carries on with the others.'],
         hosts: [
@@ -824,9 +851,12 @@ const WORLDS = [
   },
   {
     id: 'control', name: 'The Control Room', look: 'control', aap: true, blurb: 'Ansible Automation Platform: job templates, limits, check mode and schedules.',
+    
+    learn: ['Fill in a job template in Ansible Automation Platform.', 'Narrow a job with Limit, and dry-run it with Check.', 'Let a schedule put drift right.'],
+    canNow: ['fill in a job template: inventory, project, playbook and credentials.', 'use Limit and a Check dry run before a change, and read what a dry run can’t know.', 'explain why a scheduled, idempotent job changes only what drifted.'],
     levels: [
       {
-        id: 'w3-1', title: 'Your first job template', aap: true, jt: ['inventory', 'project', 'playbook', 'credential'],
+        id: 'w3-1', learn: 'A job template ties a playbook, an inventory and credentials together.', title: 'Your first job template', aap: true, jt: ['inventory', 'project', 'playbook', 'credential'],
         intro: 'Your play from the Data Hall is now site.yml in a Git project. Run it from Ansible Automation Platform: fill in a job template and launch it.',
         newHere: ['You don’t write tasks here: site.yml is ready (tap View site.yml).', 'A job template ties a project’s playbook to an inventory and credentials. Tap each field to choose.', 'Launch runs the job. A wrong field fails the job, and costs the second star.'],
         hosts: W3_HOSTS, want: FULL_WANT, vars: HALL_VARS, handlers: true, goals: W3_GOALS,
@@ -834,7 +864,7 @@ const WORLDS = [
         facts: ['jt', 'machine', 'idem'],
       },
       {
-        id: 'w3-2', title: 'Tonight: web only', aap: true, jt: ['inventory', 'project', 'playbook', 'credential', 'limit'],
+        id: 'w3-2', learn: 'Limit narrows a job to some of its hosts.', title: 'Tonight: web only', aap: true, jt: ['inventory', 'project', 'playbook', 'credential', 'limit'],
         intro: 'Tonight’s change window covers the web servers only. Bring the web tier to its desired state and leave every database server untouched.',
         newHere: ['A job template’s Limit is a host pattern that narrows which hosts the job runs on.'],
         hosts: W3_HOSTS, want: { web: FULL_WANT.web, db: [{ k: 'same' }] }, vars: HALL_VARS, handlers: true, goals: W3_GOALS,
@@ -842,7 +872,7 @@ const WORLDS = [
         facts: ['limit', 'pattern', 'jt'],
       },
       {
-        id: 'w3-3', title: 'Dry run first', aap: true, jt: ['inventory', 'project', 'playbook', 'credential', 'job_type'], checkFirst: true,
+        id: 'w3-3', learn: 'A Check job shows what would change, and changes nothing.', title: 'Dry run first', aap: true, jt: ['inventory', 'project', 'playbook', 'credential', 'job_type'], checkFirst: true,
         intro: 'The change board wants to see what will change before anything does. Launch a Check job first, read it, then launch the Run.',
         newHere: ['Job type Check is a dry run: it reports what would change and changes nothing.'],
         hosts: W3_HOSTS, want: FULL_WANT, vars: HALL_VARS, handlers: true,
@@ -851,7 +881,7 @@ const WORLDS = [
         facts: ['check', 'jt', 'idem'],
       },
       {
-        id: 'w3-4', title: 'Drift happens', aap: true, jt: ['inventory', 'project', 'playbook', 'credential', 'schedule'],
+        id: 'w3-4', learn: 'A schedule runs the job again; an idempotent play fixes only the drift.', title: 'Drift happens', aap: true, jt: ['inventory', 'project', 'playbook', 'credential', 'schedule'],
         intro: 'After your job runs, people will change servers by hand. Give the job template a schedule, so the job runs again by itself and puts things back.',
         newHere: ['A schedule launches the job template again and again. Because site.yml is idempotent, each run fixes only what drifted.'],
         hosts: W3_HOSTS, want: FULL_WANT, vars: HALL_VARS, handlers: true,
@@ -861,7 +891,7 @@ const WORLDS = [
         facts: ['schedule', 'idem', 'jt'],
       },
       {
-        id: 'w3-5', title: 'Lights-out operations', aap: true, boss: true, jt: ['inventory', 'project', 'playbook', 'credential', 'job_type', 'limit', 'schedule'],
+        id: 'w3-5', learn: 'Set up one job that keeps a fleet right with nobody watching.', title: 'Lights-out operations', aap: true, boss: true, jt: ['inventory', 'project', 'playbook', 'credential', 'job_type', 'limit', 'schedule'],
         intro: 'Twelve hosts, every field, and three waves of hand-made drift through the night. Set it up once, launch it once, and let the schedule keep the fleet right.',
         hosts: [
           ...[1, 2, 3, 4, 5, 6].map((i) => ({ n: `web${i}`, pkgs: i % 2 ? ['nginx'] : ['telnet'], run: i % 3 === 0 ? ['nginx'] : [] })).map((d) => (d.run.length && !d.pkgs.includes('nginx') ? { ...d, run: [] } : d)),
@@ -890,37 +920,40 @@ const T = { // full tasks, for starting plays and Show me
 };
 const NGX = '/etc/nginx/nginx.conf', TOK = 'server_tokens off;';
 const W3_GOOD = { inventory: 'Production fleet', project: 'Web platform (Git)', playbook: 'site.yml', credential: 'Fleet SSH (Machine)' };
+const SHELL_NGX = (cmd) => ({ m: 'shell', cmd });
+const ECHO = "echo 'server_tokens off;' >> /etc/nginx/nginx.conf";
+// "todo" states the problem, never the fix: the player still decides which module, setting or field.
 const EASY = {
   'w1-0': { todo: 'Your play is ready. Press Run.', start: [T.dnf('nginx')],
     sol: [[T.dnf('nginx'), 'dnf installs nginx only where it is missing.']] },
-  'w1-1': { todo: 'The play installs the wrong package. Tap name: and choose nginx, then press Run.', start: [T.dnf('httpd')], vals: { pkg: ['httpd', 'nginx'] }, tiles: ['dnf'],
-    sol: [[T.dnf('nginx'), 'name: nginx with state: present installs nginx, and leaves alone the server that already has it.']] },
-  'w1-2': { todo: 'nginx gets installed, but nothing starts it. Tap ＋ Start or stop a service to add a second task, then press Run.', start: [T.dnf('nginx')], vals: { pkg: ['nginx'], svc: ['nginx'] }, tiles: ['dnf', 'service'],
-    sol: [[T.dnf('nginx'), 'First install nginx.'], [T.svc('nginx'), 'Then start it: state: started starts nginx only where it is stopped.']] },
-  'w1-3': { todo: 'nginx starts, but won’t come back after a reboot. On the service task, tap enabled: and choose true.', start: [T.dnf('nginx'), T.svc('nginx')], vals: { pkg: ['nginx'], svc: ['nginx'] }, tiles: ['dnf', 'service'],
+  'w1-1': { todo: 'This play uses a shell command. Run it and watch the second run. Then change the play so the second run changes nothing.', start: [SHELL_NGX('dnf -y install nginx')], vals: { pkg: ['httpd', 'nginx'], cmd: ['dnf -y install nginx'] }, tiles: ['dnf', 'shell'], keyMistake: true,
+    sol: [[T.dnf('nginx'), 'The dnf module checks first: name: nginx with state: present installs nginx only where it is missing.']] },
+  'w1-2': { todo: 'This play starts nginx, but three servers don’t have it yet. Add what is missing, and think about the order.', start: [T.svc('nginx')], vals: { pkg: ['httpd', 'nginx'], svc: ['nginx'] }, tiles: ['dnf', 'service'],
+    sol: [[T.dnf('nginx'), 'First install nginx: a service can only start once its package is there.'], [T.svc('nginx'), 'Then start it: state: started starts nginx only where it is stopped.']] },
+  'w1-3': { todo: 'nginx runs now, but after a reboot it won’t come back. Fix the play so it does.', start: [T.dnf('nginx'), T.svc('nginx')], vals: { pkg: ['nginx'], svc: ['nginx'] }, tiles: ['dnf', 'service'],
     sol: [[T.dnf('nginx'), 'Install nginx.'], [T.svc('nginx', 'started', true), 'enabled: true makes nginx start at boot, in the same task that starts it now.']] },
-  'w1-4': { todo: 'The config line is missing. Tap ＋ Put a line in a file to add it, then press Run.', start: [T.dnf('nginx'), T.svc('nginx', 'started', true)],
-    vals: { pkg: ['nginx'], svc: ['nginx'], file: [NGX, '/etc/motd'], line: [TOK] }, tiles: ['dnf', 'lineinfile', 'service'],
-    sol: [[T.dnf('nginx'), 'Install nginx.'], [T.svc('nginx', 'started', true), 'Start nginx and enable it at boot.'], [T.line(NGX, TOK), 'lineinfile puts server_tokens off; in nginx.conf, and adds it only if it’s missing.']] },
-  'w1-5': { todo: 'Two things are missing: telnet must go, and the deploy user must exist. Add a package task (name: telnet, state: absent) and a user task.', start: [T.dnf('nginx'), T.line(NGX, TOK), T.svc('nginx', 'started', true)],
-    vals: { pkg: ['nginx', 'telnet'], svc: ['nginx'], file: [NGX], line: [TOK], user: ['deploy'] }, tiles: ['dnf', 'lineinfile', 'service', 'user'],
+  'w1-4': { todo: 'The config line goes in with a shell echo. Run it twice and look at the second run. Then make the play idempotent.', start: [T.dnf('nginx'), T.svc('nginx', 'started', true), SHELL_NGX(ECHO)], keyMistake: true,
+    vals: { pkg: ['nginx'], svc: ['nginx'], file: [NGX, '/etc/motd'], line: [TOK], cmd: [ECHO] }, tiles: ['dnf', 'lineinfile', 'service', 'shell'],
+    sol: [[T.dnf('nginx'), 'Install nginx.'], [T.svc('nginx', 'started', true), 'Start nginx and enable it at boot.'], [T.line(NGX, TOK), 'lineinfile puts server_tokens off; in nginx.conf, and adds it only if it’s missing. echo >> adds another copy on every run.']] },
+  'w1-5': { todo: 'Compare the desired state with the play: two of its lines aren’t handled yet. Add them.', start: [T.dnf('nginx'), T.line(NGX, TOK), T.svc('nginx', 'started', true)],
+    vals: { pkg: ['nginx', 'telnet'], svc: ['nginx'], file: [NGX], line: [TOK], user: ['deploy'], cmd: ['useradd deploy', 'dnf -y remove telnet'] }, tiles: ['dnf', 'lineinfile', 'service', 'user', 'shell'],
     sol: [[T.dnf('nginx'), 'Install nginx.'], [T.line(NGX, TOK), 'Set the config line.'], [T.svc('nginx', 'started', true), 'Start and enable nginx.'], [T.dnf('telnet', 'absent'), 'state: absent removes telnet where it is installed.'], [T.user('deploy'), 'The user module adds deploy only where it is missing.']] },
-  'w2-1': { todo: 'The play would install the database on every server. Tap hosts: and choose db.', start: [T.dnf('mariadb-server')], vals: { pkg: ['mariadb-server'] }, tiles: ['dnf'], hosts: 'all',
+  'w2-1': { todo: 'Only the database servers may get mariadb-server. Run it as it is and see where it lands, then fix where the play runs.', start: [T.dnf('mariadb-server')], vals: { pkg: ['mariadb-server'] }, tiles: ['dnf'], hosts: 'all',
     solHosts: ['db', 'hosts: db runs the play on the database servers only.'], sol: [[T.dnf('mariadb-server'), 'Install mariadb-server.']] },
-  'w2-2': { todo: 'The play installs nginx everywhere. Tap name: and choose {{ app_pkg }}: each group then gets its own package.', start: [T.dnf('nginx')], vals: { pkg: ['nginx', '{{ app_pkg }}'] }, tiles: ['dnf'], hosts: 'all',
+  'w2-2': { todo: 'This task puts nginx everywhere. Each group must get its own app, from one task. group_vars on the left has what you need.', start: [T.dnf('nginx')], vals: { pkg: ['nginx', 'mariadb-server', '{{ app_pkg }}'] }, tiles: ['dnf'], hosts: 'all',
     solHosts: ['all', 'hosts: all runs on both groups.'], sol: [[T.dnf('{{ app_pkg }}'), '{{ app_pkg }} is nginx on web servers and mariadb-server on database servers (see group_vars).']] },
-  'w2-3': { todo: 'The line goes in, but nginx keeps running its old config. Tap notify: and choose Restart app.', start: [T.line(NGX, TOK, null)], vals: { file: [NGX], line: [TOK], svc: ['nginx'] }, tiles: ['lineinfile'],
+  'w2-3': { todo: 'The line goes in, but nginx keeps running its old config. Make nginx load it, without a restart on every run.', start: [T.line(NGX, TOK, null)], vals: { file: [NGX], line: [TOK], svc: ['nginx'] }, tiles: ['lineinfile', 'service'],
     sol: [[T.line(NGX, TOK, 'Restart app'), 'notify: Restart app restarts nginx once at the end, only on servers where the line was added.']] },
-  'w2-4': { todo: 'Both apps get installed, but nothing starts them. Add a service task with {{ app_svc }}, and set enabled: true.', start: [T.dnf('{{ app_pkg }}')], vals: { pkg: ['{{ app_pkg }}'], svc: ['{{ app_svc }}', 'nginx'] }, tiles: ['dnf', 'service'], hosts: 'all',
+  'w2-4': { todo: 'Both apps get installed, but each must also run now and after a reboot, on both tiers. One more task.', start: [T.dnf('{{ app_pkg }}')], vals: { pkg: ['{{ app_pkg }}'], svc: ['nginx', '{{ app_svc }}'] }, tiles: ['dnf', 'service'], hosts: 'all',
     solHosts: ['all', 'hosts: all runs on both groups.'], sol: [[T.dnf('{{ app_pkg }}'), 'Install each group’s app.'], [T.svc('{{ app_svc }}', 'started', true), 'Start each group’s app and enable it at boot.']] },
-  'w2-5': { todo: 'Almost there: telnet is still on some servers. Add a package task with name: telnet and state: absent.', start: [T.dnf('{{ app_pkg }}'), T.line('{{ conf_file }}', '{{ conf_line }}', 'Restart app'), T.svc('{{ app_svc }}', 'started', true)],
-    vals: { pkg: ['{{ app_pkg }}', 'telnet'], svc: ['{{ app_svc }}'], file: ['{{ conf_file }}'], line: ['{{ conf_line }}'] }, tiles: ['dnf', 'lineinfile', 'service'], hosts: 'all',
+  'w2-5': { todo: 'Almost there: one line of the desired state isn’t handled by the play yet.', start: [T.dnf('{{ app_pkg }}'), T.line('{{ conf_file }}', '{{ conf_line }}', 'Restart app'), T.svc('{{ app_svc }}', 'started', true)],
+    vals: { pkg: ['{{ app_pkg }}', 'telnet'], svc: ['{{ app_svc }}'], file: ['{{ conf_file }}'], line: ['{{ conf_line }}'], cmd: ['dnf -y remove telnet'] }, tiles: ['dnf', 'lineinfile', 'service', 'shell'], hosts: 'all',
     solHosts: ['all', 'hosts: all runs on both groups.'], sol: [[T.dnf('{{ app_pkg }}'), 'Install each group’s app.'], [T.line('{{ conf_file }}', '{{ conf_line }}', 'Restart app'), 'Set each group’s config line, and restart only where it changed.'], [T.svc('{{ app_svc }}', 'started', true), 'Start and enable each app.'], [T.dnf('telnet', 'absent'), 'Remove telnet.']] },
-  'w3-1': { todo: 'The project and playbook are filled in. Choose the inventory and the credentials, then Launch.', jt: { project: W3_GOOD.project, playbook: 'site.yml' }, solJt: W3_GOOD },
-  'w3-2': { todo: 'The template is ready except one field: set Limit so tonight’s job runs on the web servers only.', jt: W3_GOOD, solJt: { ...W3_GOOD, limit: 'web' } },
-  'w3-3': { todo: 'Set Job type to Check and Launch a dry run. Then set it back to Run and Launch again.', jt: W3_GOOD, solJt: W3_GOOD },
-  'w3-4': { todo: 'Give the template a Schedule, so the job runs again by itself, then Launch.', jt: W3_GOOD, solJt: { ...W3_GOOD, schedule: 'Every 15 minutes' } },
-  'w3-5': { todo: 'Inventory, project, playbook and credentials are set. Choose the job type, limit and schedule for a night with nobody at the keyboard.', jt: W3_GOOD, solJt: { ...W3_GOOD, job_type: 'Run', limit: '(none)', schedule: 'Every 15 minutes' } },
+  'w3-1': { todo: 'The project and playbook are filled in. Two fields are empty: choose them so the job reaches your real servers and can log in.', jt: { project: W3_GOOD.project, playbook: 'site.yml' }, solJt: W3_GOOD },
+  'w3-2': { todo: 'The template is ready, but tonight no database server may change. One field decides which hosts the job touches.', jt: W3_GOOD, solJt: { ...W3_GOOD, limit: 'web' } },
+  'w3-3': { todo: 'The change board wants to see what would change before anything does, and then the real change.', jt: W3_GOOD, solJt: W3_GOOD },
+  'w3-4': { todo: 'After this job runs, people will change servers by hand. Make the template put that right by itself.', jt: W3_GOOD, solJt: { ...W3_GOOD, schedule: 'Every 15 minutes' } },
+  'w3-5': { todo: 'Inventory, project, playbook and credentials are set. Choose the rest for a night with nobody at the keyboard.', jt: W3_GOOD, solJt: { ...W3_GOOD, job_type: 'Run', limit: '(none)', schedule: 'Every 15 minutes' } },
 };
 const JT_WHY = {
   inventory: 'Production fleet is the inventory with your real servers; Staging lab is a different set of hosts.',
@@ -984,7 +1017,7 @@ const FACT = {
   jt: { t: 'A job template combines a playbook from a project with the inventory to run against, the credentials to log in with, and other settings, so the same job runs the same way every time.', u: DOC.jt, s: 'Red Hat Ansible Automation Platform 2.7: job templates' },
   machine: { t: 'Machine credentials let automation controller log in to the hosts it manages: an SSH user name with a password or SSH key, and privilege escalation.', u: DOC.machine, s: 'Red Hat Ansible Automation Platform 2.7: Machine credential type' },
   limit: { t: 'A job template’s Limit is a host pattern that narrows the hosts the playbook manages: web runs on the web group only.', u: DOC.jt, s: 'Red Hat Ansible Automation Platform 2.7: job templates (Limit)' },
-  check: { t: 'Job type Check is a dry run: it reports the changes the playbook would make without making them, so you can review them first.', u: DOC.jt, s: 'Red Hat Ansible Automation Platform 2.7: job templates (Job type)' },
+  check: { t: 'Job type Check is a dry run: it reports the changes the playbook would make without making them. Because nothing is installed, a task that needs an earlier change (a service whose package isn’t there yet) fails in a dry run; a playbook can skip such a task with when: not ansible_check_mode.', u: DOC.check, s: 'Ansible: Validating tasks: check mode' },
   schedule: { t: 'A job template can have schedules that launch it again by themselves. With an idempotent playbook, each run changes only what drifted.', u: DOC.sched, s: 'Red Hat Ansible Automation Platform 2.7: Schedule recurring automation' },
 };
 const FACTS_CHECKED = '2026-12-14';
@@ -999,7 +1032,7 @@ function startLevel(id) {
   const raw = levelById(id); if (!raw) return;
   const ez = isEasy() ? EASY[id] : null;
   const lv = ez ? { ...raw, easy: ez, tiles: ez.tiles || raw.tiles, vals: { ...raw.vals, ...(ez.vals || {}) } } : raw;
-  S.level = lv; S.hosts = freshHosts(); S.play = ez && ez.start ? ez.start.map((t) => ({ ...t })) : []; S.misses = 0; S.shown = false; S.phase = 'edit'; S.tries = 0; S.hintN = 0; S.sel = -1; S.res = null;
+  S.level = lv; S.hosts = freshHosts(); S.play = ez && ez.start ? ez.start.map((t) => ({ ...t })) : []; S.misses = 0; S.shown = false; S.hl = null; S.phase = 'edit'; S.tries = 0; S.hintN = 0; S.sel = -1; S.res = null;
   S.playHosts = lv.defHosts || (lv.want && !Array.isArray(lv.want) ? 'all' : 'web');
   S.jt = {}; S.launches = 0; S.failedLaunch = false; S.checked = false;
   if (lv.aap) for (const k of lv.jt) S.jt[k] = (ez && ez.jt && ez.jt[k]) || ((k === 'job_type') ? 'Run' : (k === 'limit' || k === 'schedule') ? '(none)' : null);
@@ -1010,6 +1043,9 @@ function startLevel(id) {
   showCard(() => [
     h('div', { class: 'kicker', text: `World ${lv.wi + 1} · ${lv.world.name} · Puzzle ${posOf(lv) + 1} of ${levelsOf(lv.world).length}` }),
     h('h2', { text: lv.title }), h('p', { class: 'lead', text: lv.intro }),
+    h('p', { class: 'lv-learn' }, h('b', { text: 'You’ll learn: ' }), lv.learn),
+    posOf(lv) === 0 || (S.boothRun && S.boothRun.i === 0) ? h('details', { class: 'world-goals' }, h('summary', { text: `${lv.world.name}: what this world teaches` }), h('ul', { class: 'learn' }, lv.world.learn.map((t) => h('li', { text: t })))) : null,
+    lv.note ? h('p', { class: 'note', text: lv.note }) : null,
     lv.newHere ? h('div', { class: 'newhere' }, h('b', { text: posOf(lv) === 0 && lv.wi === 0 ? 'How it works' : 'New here' }), h('ul', null, lv.newHere.map((t) => h('li', { text: t })))) : null,
     ez ? h('p', { class: 'todo' }, h('b', { text: 'Your job: ' }), ez.todo) : null,
     h('div', { class: 'row' }, btn('Start', () => { hideCard(); coach(); }, 'cta')),
@@ -1083,20 +1119,26 @@ const yq = (v) => (typeof v === 'string' && /[:'#{]/.test(v) ? `"${v}"` : v);
 function yamlText(tasks, hostsPat, editable) {
   const lv = L(); const out = [];
   out.push(['c', isAap() ? '# site.yml (in the Web platform Git project)' : `# ${lv.title}`]);
-  out.push(['', `- name: ${lv.world.name}`], ['', `  hosts: ${hostsPat}`], ['', '  become: true'], ['', '  tasks:']);
+  out.push(['', `- name: ${lv.world.name}`], [editable && S.hl && S.hl.i === 'hosts' ? 'hl' : '', `  hosts: ${hostsPat}`], ['', '  become: true'], ['', '  tasks:']);
   if (!tasks.length) out.push(['c', '    # add a task']);
-  for (const t of tasks) {
+  // the task (or the one setting) you just changed is highlighted, so every pick shows up in the YAML
+  const hl = editable && S.hl ? S.hl : null;
+  const mark = (c, i, f) => (hl && hl.i === i && (hl.f == null || hl.f === f) ? `${c} hl`.trim() : c);
+  tasks.forEach((t, i) => {
     const m = MODULES[t.m];
-    out.push(['', `    - name: ${m.title(t)}`], ['k', `      ${m.fq}:`]);
-    for (const [k] of MODULES[t.m].fields) if (t[k] != null) out.push(['', `        ${k}: ${yq(t[k])}`]);
-    if (t.notify) out.push(['', `      notify: ${t.notify}`]);
-  }
+    out.push([mark('', i, 'name:'), `    - name: ${m.title(t)}`], [mark('k', i, 'mod'), `      ${m.fq}:`]);
+    for (const [k] of MODULES[t.m].fields) if (t[k] != null) out.push([mark('', i, k), `        ${k}: ${yq(t[k])}`]);
+    if (t.notify || (hl && hl.i === i && hl.f === 'notify')) out.push([mark('', i, 'notify'), `      notify: ${t.notify || '(none)'}`]);
+  });
   if (lv.handlers && (tasks.some((t) => t.notify) || isAap())) {
     out.push(['', '  handlers:'], ['', `    - name: ${HANDLER.name}`], ['k', '      ansible.builtin.service:'], ['', `        name: "${HANDLER.svc}"`], ['', '        state: restarted']);
   }
   return out;
 }
-function fillYaml(pre, lines) { pre.textContent = ''; for (const [c, s] of lines) pre.append(c ? h('span', { class: c, text: s }) : s, '\n'); }
+function fillYaml(pre, lines) {
+  pre.textContent = ''; for (const [c, s] of lines) pre.append(c ? h('span', { class: c, text: s }) : s, '\n');
+  const hl = pre.querySelector('.hl'); if (hl) pre.scrollTop = Math.max(0, hl.offsetTop - pre.clientHeight / 3);
+}
 function renderYaml() { const pre = $('#yaml'); if (pre) fillYaml(pre, isAap() ? yamlText(SITE_PLAY, 'all', false) : yamlText(S.play, S.playHosts, true)); }
 function wantPanel(lv) {
   const rows = (list) => h('ul', null, list.map((c) => h('li', null, h('span', { class: 'ico', 'aria-hidden': 'true', text: CHECKS[c.k].ico }), h('code', { text: checkText(c) }))));
@@ -1145,7 +1187,7 @@ function playPanel(lv) {
   const invalid = S.play.some((t) => MODULES[t.m].invalid && MODULES[t.m].invalid(t));
   const tasks = h('ol', { class: 'tasks', id: 'tasks', 'aria-label': 'Your play' }, S.play.length ? S.play.map(taskEl) : h('li', { class: 'empty', text: 'Tap a module to add a task, or drag it here.' }));
   const hostsRow = h('div', { class: 'hostsrow' }, h('span', { class: 'k mono', text: 'hosts:' }),
-    lv.hostsChoice ? h('button', { class: 'pv', id: 'hostsB', type: 'button', 'aria-haspopup': 'listbox', 'aria-label': `Play hosts: ${S.playHosts}. Tap to choose.`, onclick: (e) => { if (S.phase !== 'edit') return; openPicker(e.currentTarget, 'hosts', lv.hostsChoice, S.playHosts, (v) => { S.playHosts = v; S.res = null; render(); say(`hosts: ${v}`); $('#hostsB').focus(); coach(); }); } },
+    lv.hostsChoice ? h('button', { class: 'pv', id: 'hostsB', type: 'button', 'aria-haspopup': 'listbox', 'aria-label': `Play hosts: ${S.playHosts}. Tap to choose.`, onclick: (e) => { if (S.phase !== 'edit') return; openPicker(e.currentTarget, 'hosts', lv.hostsChoice, S.playHosts, (v) => { S.playHosts = v; S.hl = { i: 'hosts' }; S.res = null; render(); say(`hosts: ${v}`); $('#hostsB').focus(); coach(); }); } },
       h('span', { class: 'v', text: S.playHosts }), h('span', { class: 'caret', 'aria-hidden': 'true', text: '▾' }))
       : h('span', { class: 'mono', text: S.playHosts }));
   return h('section', { class: 'panel play', 'aria-labelledby': 'playH' },
@@ -1153,8 +1195,8 @@ function playPanel(lv) {
     lv.easy ? h('p', { class: 'todo', style: 'margin:0 14px 10px' }, h('b', { text: 'Your job: ' }), lv.easy.todo) : null,
     hostsRow, tasks,
     S.play.length ? h('p', { class: 'tip', text: '▾ Tap any setting to choose another value.' }) : null,
-    h('details', { class: 'nobooth', open: store.yamlOpen ? true : null, ontoggle: (e) => { store.yamlOpen = e.target.open; save(); } },
-      h('summary', { class: 'sum' }, 'Show the YAML'), h('pre', { class: 'yaml', id: 'yaml' })),
+    h('details', { class: 'yamlbox', open: booth || store.yamlOpen !== false ? true : null, ontoggle: (e) => { if (!booth) { store.yamlOpen = e.target.open; save(); } } },
+      h('summary', { class: 'sum' }, 'Your play as Ansible YAML'), h('pre', { class: 'yaml', id: 'yaml', 'aria-label': 'Your play as Ansible YAML. The line you just changed is highlighted.' })),
     h('div', { class: 'foot' },
       h('button', { class: 'cta', type: 'button', id: 'runB', onclick: runPlay, disabled: !S.play.length || invalid || S.phase !== 'edit' ? true : null, 'aria-keyshortcuts': 'R' }, '▶ Run'),
       booth ? h('span', { class: 'clock', id: 'clock', 'aria-live': 'off', text: fmtClock() }) : null,
@@ -1173,8 +1215,8 @@ function jtPanel(lv) {
         onclick: (e) => { if (S.phase !== 'edit') return; openPicker(e.currentTarget, JT[k].label, JT[k].opts, S.jt[k], (v) => { S.jt[k] = v; render(); const b = $(`#jt [data-f="${k}"]`); if (b) b.focus(); say(`${JT[k].label}: ${v}`); coach(); }); } },
         h('span', { class: 'v', text: S.jt[k] == null ? 'Choose…' : S.jt[k] }), h('span', { class: 'caret', 'aria-hidden': 'true', text: '▾' }))))),
     h('p', { class: 'tip', text: '▾ Tap each field to choose. Every field must be chosen before you can launch.' }),
-    h('details', { class: 'nobooth', open: store.yamlOpen ? true : null, ontoggle: (e) => { store.yamlOpen = e.target.open; save(); } },
-      h('summary', { class: 'sum' }, 'View site.yml'), h('pre', { class: 'yaml', id: 'yaml' })),
+    h('details', { class: 'yamlbox', open: booth || store.yamlOpen !== false ? true : null, ontoggle: (e) => { if (!booth) { store.yamlOpen = e.target.open; save(); } } },
+      h('summary', { class: 'sum' }, 'site.yml, the play this job runs'), h('pre', { class: 'yaml', id: 'yaml' })),
     h('div', { class: 'foot' },
       h('button', { class: 'cta', type: 'button', id: 'runB', onclick: runJob, disabled: !ready || S.phase !== 'edit' ? true : null, 'aria-keyshortcuts': 'R' }, '🚀 Launch'),
       booth ? h('span', { class: 'clock', id: 'clock', text: fmtClock() }) : null,
@@ -1187,7 +1229,7 @@ function jtPanel(lv) {
 function addTask(m, at = S.play.length) {
   if (S.phase !== 'edit' || isAap() || !L().tiles.includes(m)) return;
   if (S.play.length >= 9) { toast('Nine tasks is the limit here.'); return; }
-  S.play.splice(at, 0, { m, ...MODULES[m].def(L()) }); S.sel = at; S.res = null; sfx(520, .08, 'sine');
+  S.play.splice(at, 0, { m, ...MODULES[m].def(L()) }); S.sel = at; S.hl = { i: at, f: null }; S.res = null; sfx(520, .08, 'sine');
   render(); say(`Added ${MODULES[m].fq} as task ${at + 1}. Tap its settings to choose values.`); coach();
   const el = $(`#tasks [data-i="${at}"] .pv`); if (el && !matchMedia('(pointer: coarse)').matches) el.focus();
 }
@@ -1195,7 +1237,7 @@ function choose(i, f, anchor) {
   if (S.phase !== 'edit') return;
   const t = S.play[i];
   openPicker(anchor, f[0], fieldVals(f), t[f[0]], (v) => {
-    t[f[0]] = v; S.sel = i; S.res = null; sfx(660, .05, 'sine'); render();
+    t[f[0]] = v; S.sel = i; S.hl = { i, f: f[0] }; S.res = null; sfx(660, .05, 'sine'); render();
     const b = $$(`#tasks [data-i="${i}"] .pv`)[fieldsOf(t).findIndex((x) => x[0] === f[0])]; if (b && b.tagName === 'BUTTON') b.focus();
     say(`${f[0]}: ${show(v)}`); coach();
   });
@@ -1204,11 +1246,11 @@ function choose(i, f, anchor) {
 function cycle(i, f) { const t = S.play[i]; const vals = fieldVals(f); t[f[0]] = vals[(vals.indexOf(t[f[0]]) + 1) % vals.length]; render(); }
 function move(i, d) {
   const j = i + d; if (S.phase !== 'edit' || j < 0 || j >= S.play.length) return;
-  [S.play[i], S.play[j]] = [S.play[j], S.play[i]]; S.sel = j; render();
+  [S.play[i], S.play[j]] = [S.play[j], S.play[i]]; S.sel = j; S.hl = { i: j, f: null }; render();
   const b = $(`#tasks [data-i="${j}"] .acts .ib`); if (b && !b.disabled) b.focus(); say(`Moved to position ${j + 1}.`);
 }
 function removeTask(i) {
-  if (S.phase !== 'edit') return; S.play.splice(i, 1); S.sel = Math.min(i, S.play.length - 1); render(); say('Task removed.');
+  if (S.phase !== 'edit') return; S.play.splice(i, 1); S.hl = null; S.sel = Math.min(i, S.play.length - 1); render(); say('Task removed.');
   const next = $(`#tasks [data-i="${S.sel}"] .pv`) || $('#tray .tile'); if (next) next.focus();
 }
 function hint() {
@@ -1231,7 +1273,7 @@ function showMe() {
   } else if (ez.solHosts && S.playHosts !== ez.solHosts[0]) { S.playHosts = ez.solHosts[0]; what = `hosts: ${ez.solHosts[0]}`; why = ez.solHosts[1]; }
   else {
     const i = ez.sol.findIndex(([st], j) => !sameTask(S.play[j], st));
-    if (i < 0) { if (S.play.length > ez.sol.length) { S.play.length = ez.sol.length; what = 'Remove the extra tasks'; why = 'The play already does everything it needs; extra tasks only cost the par star.'; } else { what = 'Run'; why = 'The play is right. Press Run.'; } }
+    if (i < 0) { if (S.play.length > ez.sol.length) { const sh = S.play.slice(ez.sol.length).some((t) => t.m === 'shell'); S.play.length = ez.sol.length; what = sh ? 'Remove the shell task' : 'Remove the extra tasks'; why = sh ? 'The module task above already does its job and checks first. The shell task would report changed on every run.' : 'The play already does everything it needs; extra tasks only cost the par star.'; } else { what = 'Run'; why = 'The play is right. Press Run.'; } }
     else {
       const [st, w] = ez.sol[i]; const later = S.play.findIndex((t, j) => j > i && sameTask(t, st));
       if (later > 0) S.play.splice(later, 1);
@@ -1281,7 +1323,7 @@ document.addEventListener('pointerup', () => {
   d.el._dragged = true; setTimeout(() => { d.el._dragged = false; }, 50);
   if (d.at == null) return;
   if (d.kind === 'new') addTask(d.m, d.at);
-  else { const [t] = S.play.splice(d.i, 1); const at = d.at > d.i ? d.at - 1 : d.at; S.play.splice(at, 0, t); S.sel = at; render(); say(`Moved to position ${at + 1}.`); }
+  else { const [t] = S.play.splice(d.i, 1); const at = d.at > d.i ? d.at - 1 : d.at; S.play.splice(at, 0, t); S.sel = at; S.hl = { i: at, f: null }; render(); say(`Moved to position ${at + 1}.`); }
 });
 
 // ================= running a play =================
@@ -1290,8 +1332,9 @@ const STARS = '*'.repeat(30);
 function runOnce(hosts, { tasks, check = false, name, failAll = null, only = null } = {}) {
   const lv = L(); const lines = []; const stats = {}; const out = new Set(); const steps = []; const notified = new Set();
   const inPlay = hosts.filter((x) => !only || only(x));
-  const work = check ? new Map(inPlay.map((x) => [x.name, cloneHost(x)])) : null;
-  const H = (x) => (check ? work.get(x.name) : x);
+  // Check mode changes nothing, so every task sees the host as it really is: a package an earlier task
+  // "would install" isn't there, and a task that needs it fails, as it does with real check mode.
+  const H = (x) => (check ? cloneHost(x) : x);
   for (const x of inPlay) stats[x.name] = { ok: 0, changed: 0, unreachable: 0, failed: 0, skipped: 0, rescued: 0, ignored: 0 };
   lines.push(['h', `PLAY [${name || lv.world.name}] ${STARS}`], ['', '']);
   if (!inPlay.length) lines.push(['changed', 'skipping: no hosts matched'], ['', '']);
@@ -1320,7 +1363,7 @@ function runOnce(hosts, { tasks, check = false, name, failAll = null, only = nul
   };
   for (const t of tasks) runTask(t, MODULES[t.m].title(t));
   if (notified.size && lv.handlers) runTask({ m: 'service', name: HANDLER.svc, state: 'restarted', enabled: null }, HANDLER.name, notified);
-  if (check) lines.push(['c', '# Check mode: nothing on the hosts was changed. "changed" means: would change.'], ['', '']);
+  if (check) lines.push(['c', '# Check mode: nothing on the hosts was changed. "changed" means: would change.'], ['c', '# "failed" can mean: needs something an earlier task would have done (check mode installs nothing).'], ['', '']);
   lines.push(['h', `PLAY RECAP ${STARS}`]);
   for (const x of inPlay) {
     const s = stats[x.name]; const cls = s.failed || s.unreachable ? 'failed' : s.changed ? 'changed' : 'ok';
@@ -1358,19 +1401,69 @@ async function runPlay() {
   S.phase = 'done';
   const stars = [ok1, ok1 && S.play.length <= L().par && !S.shown, !!(r2 && r2.tot.changed === 0 && r2.tot.failed === 0)];
   if (!ok1) S.misses++;
-  levelEnd(stars, { r1, r2, why: whyPlay(stars, r1, r2) });
+  SESSION.runs++;
+  levelEnd(stars, analyzePlay(stars, r1, r2));
 }
-function whyPlay(stars, r1, r2) {
-  const lv = L(); const bad = S.hosts.filter((x) => !x.down && !hostOk(x));
-  if (!stars[0]) {
-    if (r1.tot.failed) return `${[...r1.out].filter((n) => !S.hosts.find((x) => x.name === n).down).join(', ')} failed and dropped out of the play. Read the run output: maybe a task ran before the thing it needs.`;
-    const missing = [...new Set(bad.flatMap((x) => wantFor(x).filter((c) => !CHECKS[c.k].test(x, c)).map(checkText)))];
-    return `${bad.map((x) => x.name).join(', ')} still ${bad.length > 1 ? 'miss' : 'misses'}: ${missing.join(', ')}.${lv.hostsChoice ? ' Check the play’s hosts: setting too.' : ''}`;
+// ================= what went wrong, and the lesson for it =================
+// Every miss is named, explained in the moment (the result card stays until the player moves on),
+// kept for the end screen, and comes back as a check question later in the same visit.
+const CONCEPT = {
+  shell: { q: 'w1-idem', right: 'Use a module that checks the state first (dnf, service, lineinfile, user) instead of shell.', why: 'shell can’t tell whether it changed anything, so it reports changed on every run.' },
+  restarted: { q: 'w2-restart', right: 'Use state: started, and restart only through a handler, when the config changed.', why: 'state: restarted bounces the service on every run, so it always reports changed.' },
+  order: { q: 'w1-order', right: 'Install the package first, then configure and start it.', why: 'Tasks run in the order they are written, and a host whose task fails leaves the play.' },
+  hosts: { q: 'w2-pattern', right: 'Set the play’s hosts: to the group that needs the change.', why: 'A play runs only on the hosts its hosts: pattern matches.' },
+  notify: { q: 'w2-handler', right: 'Add notify: Restart app to the task that changes the config.', why: 'A running service keeps its old config until it restarts; a handler restarts it only where the config changed.' },
+  state: { q: null, right: 'Give every line of the desired state a task.', why: 'A play does only what its tasks say.' },
+  limit: { q: 'w3-limit', right: 'Set Limit to the group that may change.', why: 'Limit is a host pattern that narrows the hosts a job runs on.' },
+  check: { q: 'w3-check', right: 'Launch a Check job first, read it, then launch the Run.', why: 'Job type Check reports what would change without changing anything.' },
+  drift: { q: 'w3-schedule', right: 'Give the job template a schedule.', why: 'A schedule launches the job again; an idempotent play then fixes only what drifted.' },
+  jt: { q: null, right: '', why: '' },
+};
+const SESSION = { runs: 0, misses: [] }; // this visit only, never saved
+function noteMiss(m) {
+  const lv = L(); const c = CONCEPT[m.c] || {};
+  if (SESSION.misses.some((x) => x.lv === lv.id && x.c === m.c && x.what === m.what)) return;
+  SESSION.misses.push({ lv: lv.id, world: lv.world.id, where: lv.title, c: m.c, what: m.what, right: m.right || c.right, why: m.why || c.why, q: m.q !== undefined ? m.q : c.q, shown: false });
+}
+const SHELL_FIX = [['dnf -y install', 'the dnf module with state: present'], ['dnf -y remove', 'the dnf module with state: absent'], ['systemctl enable', 'the service module with state: started and enabled: true'], ['systemctl start', 'the service module with state: started'], ['systemctl restart', 'a handler, notified only when the config changed'], ['echo', 'the lineinfile module'], ['useradd', 'the user module']];
+const shellFix = (cmd) => (SHELL_FIX.find(([k]) => cmd.startsWith(k)) || [0, 'a module that checks first'])[1];
+const hitsOn = (r, k, what) => { const st = r && r.steps[k + 1]; return st ? Object.values(st.res).filter((x) => x && x.r === what).length : 0; };
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function analyzePlay(stars, r1, r2) {
+  const lv = L(); const tasks = S.play; const bad = S.hosts.filter((x) => !x.down && !hostOk(x));
+  const title = (k) => MODULES[tasks[k].m].title(tasks[k]);
+  if (!stars[0] && r1.tot.failed) {
+    const failed = [...r1.out].filter((n) => !S.hosts.find((x) => x.name === n).down);
+    for (let k = 0; k < tasks.length; k++) {
+      if (!hitsOn(r1, k, 'failed')) continue;
+      const f = Object.values(r1.steps[k + 1].res).find((x) => x && x.r === 'failed');
+      const later = tasks.findIndex((t, j) => j > k && t.m === 'dnf' && t.state !== 'absent');
+      if (later > k && tasks[k].m !== 'shell' && /Could not find the requested service|does not exist/.test(f.msg || '')) return { why: `${failed.join(', ')} failed at task ${k + 1} (${title(k)}): “${f.msg}” The package it needs is installed by task ${later + 1}, which comes after it. Tasks run top to bottom, and a host that fails leaves the play.`, miss: { c: 'order', what: `Task ${k + 1} (${title(k)}) ran before its package was installed` } };
+      if (tasks[k].m === 'shell') return { why: `${failed.join(', ')} failed at task ${k + 1}, shell: ${tasks[k].cmd}: “${f.msg}” A shell command doesn’t check first. ${shellFix(tasks[k].cmd).replace(/^./, (c) => c.toUpperCase())} would.`, miss: { c: 'shell', what: `shell: ${tasks[k].cmd} failed where the job was already done` } };
+      return { why: `${failed.join(', ')} failed at task ${k + 1} (${title(k)}): “${f.msg}” A host that fails leaves the rest of the play. Read the run output.`, miss: { c: 'state', what: `Task ${k + 1} (${title(k)}) failed on ${failed.join(', ')}` } };
+    }
   }
-  if (!stars[2]) return `The second run changed ${r2.tot.changed} thing${r2.tot.changed === 1 ? '' : 's'}${r2.tot.failed ? ` and failed ${r2.tot.failed} time${r2.tot.failed > 1 ? 's' : ''}` : ''}. A task that always reports changed isn’t idempotent: look for shell or restarted.${lv.handlers ? ' A handler restarts only when something changed.' : ''}`;
-  if (!stars[1]) return `Idempotent! Now try it in ${lv.par} task${lv.par > 1 ? 's' : ''}.`;
+  if (!stars[0]) {
+    const missing = [...new Set(bad.flatMap((x) => wantFor(x).filter((c) => !CHECKS[c.k].test(x, c)).map(checkText)))];
+    const base = `${bad.map((x) => x.name).join(', ')} still ${bad.length > 1 ? 'miss' : 'misses'}: ${missing.join(', ')}.`;
+    if (lv.hostsChoice && bad.some((x) => !matchHosts(S.playHosts)(x) || wantFor(x).some((c) => c.k === 'nopkg' && !CHECKS.nopkg.test(x, c)))) return { why: `${base} The play’s hosts: pattern decides which servers it runs on.`, miss: { c: 'hosts', what: `hosts: ${S.playHosts} ran the play on the wrong servers` } };
+    if (lv.handlers && bad.some((x) => wantFor(x).some((c) => c.k === 'fresh' && !CHECKS.fresh.test(x, c)))) return { why: `${base} The config file changed, but a running service keeps its old config until it restarts.`, miss: { c: 'notify', what: 'The config changed, but the service never restarted to load it' } };
+    return { why: base, miss: { c: 'state', what: `The play left out: ${missing.join(', ')}` } };
+  }
+  if (!stars[2]) {
+    const again = tasks.map((t, k) => ({ t, k, n: hitsOn(r2, k, 'changed'), f: hitsOn(r2, k, 'failed') })).filter((x) => x.n || x.f);
+    const lines = again.map(({ t, k, n, f }) => (t.m === 'shell'
+      ? `Task ${k + 1}, shell: ${t.cmd}, ${n ? `reported changed on ${plural(n, 'host')} again` : `failed on ${plural(f, 'host')}`}. A shell command can’t tell whether anything changed${t.cmd.startsWith('echo') ? ', and echo >> really added a second copy of the line' : ''}. Use ${shellFix(t.cmd)}.`
+      : t.m === 'service' && t.state === 'restarted' ? `Task ${k + 1} restarts ${t.name} on every run (state: restarted), so it always reports changed. Use state: started${lv.handlers ? ', and let a handler restart it only when the config changed' : ''}.`
+        : `Task ${k + 1} (${title(k)}) changed ${plural(n, 'host')} again.`));
+    const first = again[0];
+    const c = again.some((x) => x.t.m === 'shell') ? 'shell' : 'restarted';
+    const what = !first ? 'The second run changed something' : first.t.m === 'shell' ? `shell: ${first.t.cmd} changed again on the second run` : `state: restarted restarted ${first.t.name} again on the second run`;
+    return { why: `The second run changed ${plural(r2.tot.changed, 'thing')}${r2.tot.failed ? ` and failed ${r2.tot.failed} time${r2.tot.failed > 1 ? 's' : ''}` : ''}: the play isn’t idempotent. ${lines.join(' ')}`, miss: { c, what } };
+  }
+  if (!stars[1]) return { why: `Idempotent! Now try it in ${plural(lv.par, 'task')}.` };
   const down = S.hosts.filter((x) => x.down).map((x) => x.name);
-  return down.length ? `${down.join(', ')} was unreachable and didn’t count. When it’s back, the same play brings it in line.` : '';
+  return { why: down.length ? `${down.join(', ')} was unreachable and didn’t count. When it’s back, the same play brings it in line.` : '' };
 }
 
 // ================= World 3: launching a job template =================
@@ -1379,36 +1472,39 @@ async function runJob() {
   S.phase = 'run'; S.launches++; clearCoach(); closePicker(false); stopClock();
   const jt = S.jt; const type = jt.job_type || 'Run'; const limit = jt.limit || '(none)';
   openLog(`Job #${100 + S.launches} · ${type}`);
-  const fail = async (lines, msg) => {
+  const fail = async (lines, msg, field) => {
     for (const l of lines) await printLine(l, 60);
-    S.failedLaunch = true; S.phase = 'edit'; S.misses++;
+    S.failedLaunch = true; S.phase = 'edit'; S.misses++; SESSION.runs++;
+    noteMiss({ c: 'jt', what: `${JT[field].label}: ${jt[field]}. ${msg.split('. ')[0].replace(/\.$/, '')}`, right: `${JT[field].label}: ${(lv.easy && lv.easy.solJt[field]) || W3_GOOD[field]}`, why: JT_WHY[field], q: null });
     showCard(() => [h('div', { class: 'kicker', text: `Job #${100 + S.launches}` }), h('h2', { text: 'The job didn’t do what you wanted' }), h('p', { text: msg }),
       h('div', { class: 'row' }, btn('Fix the job template', () => { hideCard(); render(); }, 'cta'), btn('Hint', () => { hideCard(); render(); hint(); }), canShowMe() ? btn('Show me', () => { hideCard(); render(); showMe(); }) : null)], false, 'other');
   };
   const goodProject = jt.project === 'Web platform (Git)';
   const files = goodProject ? ['site.yml', 'ping.yml'] : ['scratch.yml'];
-  if (!files.includes(jt.playbook)) return fail([['failed', `ERROR! the playbook: ${jt.playbook} could not be found`]], `${jt.playbook} isn’t in the ${jt.project} project. A job template runs a playbook from its project.`);
+  if (!files.includes(jt.playbook)) return fail([['failed', `ERROR! the playbook: ${jt.playbook} could not be found`]], `${jt.playbook} isn’t in the ${jt.project} project. A job template runs a playbook from its project.`, jt.project === 'Web platform (Git)' ? 'playbook' : 'project');
   if (jt.playbook !== 'site.yml') {
     const tasks = jt.playbook === 'ping.yml' ? [{ m: 'ping' }] : [{ m: 'debug', msg: 'Hello world' }];
     const r = runOnce(S.hosts.map(cloneHost), { tasks, only: matchHosts(limit), failAll: jt.credential === '(none)' ? 'Failed to connect to the host via ssh: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password).' : null });
-    return fail(r.lines, `${jt.playbook} ran, but it only ${jt.playbook === 'ping.yml' ? 'pings the hosts' : 'prints a message'}. Nothing moved toward the desired state: the play you need is site.yml.`);
+    return fail(r.lines, `${jt.playbook} ran, but it only ${jt.playbook === 'ping.yml' ? 'pings the hosts' : 'prints a message'}. Nothing moved toward the desired state: the play you need is site.yml.`, 'playbook');
   }
   if (jt.inventory !== 'Production fleet') {
     const stg = [mkHost({ n: 'stg-web1' }), mkHost({ n: 'stg-db1', g: 'db' })];
     const r = runOnce(stg, { tasks: SITE_PLAY, only: matchHosts(limit) });
-    return fail(r.lines, 'The job ran against the Staging lab inventory: stg-web1 and stg-db1 got fixed, your fleet didn’t change at all. The inventory decides which hosts a job runs on.');
+    return fail(r.lines, 'The job ran against the Staging lab inventory: stg-web1 and stg-db1 got fixed, your fleet didn’t change at all. The inventory decides which hosts a job runs on.', 'inventory');
   }
   if (jt.credential === '(none)') {
     const r = runOnce(S.hosts.map(cloneHost), { tasks: SITE_PLAY, only: matchHosts(limit), failAll: 'Failed to connect to the host via ssh: Permission denied (publickey,gssapi-keyex,gssapi-with-mic,password).' });
-    return fail(r.lines, 'Every host was unreachable: without a Machine credential, automation controller can’t log in to them.');
+    return fail(r.lines, 'Every host was unreachable: without a Machine credential, automation controller can’t log in to them.', 'credential');
   }
   if (type === 'Check') {
     const r = runOnce(S.hosts, { tasks: SITE_PLAY, only: matchHosts(limit), check: true });
     await showRun(r, 0);
     const first = S.launches === 1 || !S.ranReal; S.checked = S.checked || first;
-    S.phase = 'edit';
+    S.phase = 'edit'; SESSION.runs++;
+    const wouldFail = Object.entries(r.stats).filter(([, s]) => s.failed).map(([n]) => n);
     showCard(() => [h('div', { class: 'kicker', text: `Job #${100 + S.launches} · Check` }), h('h2', { text: 'Dry run done' }),
-      h('p', { text: `Check mode reported ${r.tot.changed} change${r.tot.changed === 1 ? '' : 's'} it would make on ${r.changedHosts.length} host${r.changedHosts.length === 1 ? '' : 's'}, and changed nothing. The fleet is exactly as it was.` }),
+      h('p', { text: `Check mode reported ${plural(r.tot.changed, 'change')} it would make on ${plural(r.changedHosts.length, 'host')}, and changed nothing. The fleet is exactly as it was.` }),
+      wouldFail.length ? h('p', { class: 'checkfail', text: `${wouldFail.join(' and ')} would fail: a dry run installs nothing, so the config file and service that the package brings aren’t there yet, and the next task can’t find them. On the real run, dnf installs the package first. Real playbooks often skip such tasks in a dry run with when: not ansible_check_mode.` }) : null,
       h('p', { class: 'lead', text: 'Now set Job type to Run and launch.' }),
       h('div', { class: 'row' }, btn('Back to the job template', () => { hideCard(); render(); }, 'cta'))], false, 'other');
     return;
@@ -1420,9 +1516,10 @@ async function runJob() {
   await showRun(r1, 1);
   const ok1 = reached(S.hosts) && r1.tot.failed === 0;
   const firstRight = !S.failedLaunch;
+  SESSION.runs++;
   if (!ok1) {
     S.phase = 'done'; S.misses++;
-    return levelEnd([false, false, false], { why: `${S.hosts.filter((x) => !x.down && !hostOk(x)).map((x) => x.name).join(', ')} don’t match the desired state. ${limit !== '(none)' ? `The Limit ${limit} kept the job off some hosts, or let it onto hosts that had to stay untouched.` : 'Read the job output.'}` });
+    return levelEnd([false, false, false], { miss: limit !== '(none)' || lv.jt.includes('limit') ? { c: 'limit', what: `Limit ${limit} ran the job on the wrong hosts` } : { c: 'state', what: 'The job left hosts out of their desired state' }, why: `${S.hosts.filter((x) => !x.down && !hostOk(x)).map((x) => x.name).join(', ')} don’t match the desired state. ${limit !== '(none)' ? `The Limit ${limit} kept the job off some hosts, or let it onto hosts that had to stay untouched.` : 'Read the job output.'}` });
   }
   let third = false; let why = '';
   if (lv.drift) {
@@ -1431,7 +1528,7 @@ async function runJob() {
       await printLine(['', ''], 300);
       for (const d of wave) { applyDrift(d); await printLine(['changed', `# ${d.text}`], 700); }
       paintHosts({}); await sleep(motionPaused() ? 100 : 500);
-      if (jt.schedule === '(none)') { third = false; why = 'Nobody launched the job again, so the drift stayed. A schedule would have put it back by itself.'; break; }
+      if (jt.schedule === '(none)') { third = false; why = 'Nobody launched the job again, so the drift stayed. A schedule would have put it back by itself.'; noteMiss({ c: 'drift', what: 'No schedule, so the hand-made changes stayed' }); break; }
       await printLine(['h', `\n# Schedule "${jt.schedule}" launches the job again`], 500);
       $('#runTitle').textContent = `Job #${100 + S.launches}.${wi + 1} · scheduled`;
       const rn = runOnce(S.hosts, { tasks: SITE_PLAY, only });
@@ -1450,6 +1547,7 @@ async function runJob() {
   S.phase = 'done';
   const second = (lv.checkFirst ? S.checked : firstRight) && !S.shown;
   if (!why) why = !second ? (lv.checkFirst ? 'It worked, but the change board wanted a Check job first.' : 'It worked in the end. Get every field right on the first launch for the second star.') : '';
+  if (lv.checkFirst && !S.checked) noteMiss({ c: 'check', what: 'The change went in with no dry run first' });
   levelEnd([true, second, third], { why });
 }
 function applyDrift(d) {
@@ -1493,8 +1591,9 @@ function sweep(res) {
 }
 
 // ================= after a run =================
-function levelEnd(stars, { why = '' } = {}) {
-  const lv = L(); const n = stars.filter(Boolean).length; const prev = store.stars[lv.id] || [false, false, false];
+function levelEnd(stars, { why = '', miss = null } = {}) {
+  const lv = L(); const n = stars.filter(Boolean).length;
+  if (miss) noteMiss(miss); const prev = store.stars[lv.id] || [false, false, false];
   store.stars[lv.id] = prev.map((p, i) => p || stars[i]); save();
   if (n) { sfx(784, .12, 'sine'); setTimeout(() => sfx(988, .12, 'sine'), 120); if (stars[2]) setTimeout(() => sfx(1319, .25, 'sine'), 260); }
   else sfx(220, .2, 'triangle');
@@ -1510,10 +1609,12 @@ function levelEnd(stars, { why = '' } = {}) {
     h('h2', { text: stars[2] ? (lv.drift ? 'Drift fixed. Gold.' : 'changed=0. Gold.') : stars[0] ? 'Desired state reached' : 'Not there yet' }),
     h('div', { class: 'stars', 'aria-label': `${n} of 3 stars` }, stars.map((s) => h('span', { class: s ? 'on' : '', text: '★' }))),
     h('ul', { class: 'goals' }, goals.map((g, i) => h('li', null, h('span', { class: `s ${stars[i] ? 'on' : ''}`, text: '★' }), g))),
-    why ? h('p', { text: why }) : null,
-    n ? factList(lv.facts) : null,
+    why ? h('p', { class: 'why-line', text: why }) : null,
+    lv.note ? h('p', { class: 'note', text: lv.note }) : null,
+    factList(lv.facts, n ? 'What you just practised' : 'What this puzzle is about'),
     h('div', { class: 'row' },
       n ? btn(S.boothRun ? 'Next' : next ? 'Next puzzle' : nextWorld ? `Finish ${lv.world.name}` : 'Finish the game', nextFn, 'cta') : btn(lv.aap ? 'Fix the job template' : 'Edit the play', again, 'cta'),
+      !n && S.boothRun ? btn('Skip to the next puzzle', boothNext) : null,
       n && !stars.every(Boolean) && !S.boothRun ? btn('Try for three stars', again) : null,
       !n && !S.boothRun ? btn('Hint', () => { again(); hint(); }) : null,
       !n && canShowMe() ? btn('Show me', () => { again(); showMe(); }) : null,
@@ -1525,9 +1626,10 @@ function backToEdit() {
   S.phase = 'edit'; S.res = null; S.hosts = freshHosts();
   if (isAap()) { S.launches = 0; S.failedLaunch = false; S.checked = false; S.ranReal = false; }
   render(); if (booth) startClock(Math.max(20, S.clock));
+  coach();
 }
-function factList(keys) {
-  return [h('h3', { style: 'margin-top:14px', text: 'What you just practised' }),
+function factList(keys, head = 'What you just practised') {
+  return [h('h3', { style: 'margin-top:14px', text: head }),
     h('ul', { class: 'facts' }, keys.map((k) => {
       const f = FACT[k];
       return h('li', null, h('div', null, h('p', { style: 'margin:0 0 4px', text: f.t }),
@@ -1538,17 +1640,97 @@ function factList(keys) {
 }
 const worldStars = (w) => levelsOf(w).reduce((a, l) => a + (store.stars[l.id] || []).filter(Boolean).length, 0);
 function worldDone() {
-  const w = L().world; const total = worldStars(w); const nextW = WORLDS[L().wi + 1];
-  addScore(total * 100);
-  const text = {
-    bench: 'You kept a fleet in its desired state with plays that are safe to run again and again.',
-    hall: 'One play now runs two tiers with variables, restarts only what changed, and shrugs off a host that’s down. That play is site.yml: next, you run it from Ansible Automation Platform.',
-    control: 'Job templates, limits, dry runs and schedules: the same idempotent play now keeps a whole fleet right with nobody at the keyboard. That is what Ansible Automation Platform scales to thousands of hosts.',
-  }[w.id];
-  showCard(() => [h('div', { class: 'kicker', text: `World ${L().wi + 1}` }), h('h2', { text: `${w.name}: done` }), h('div', { class: 'stars', text: `★ ${total} / ${levelsOf(w).length * 3}` }),
-    h('p', { text }),
-    nextW ? h('p', { class: 'lead', text: `Next: ${nextW.name}. ${nextW.blurb}` }) : h('p', { class: 'lead', text: 'You’ve finished every world. Go back for any stars you missed.' }),
-    h('div', { class: 'row' }, nextW ? btn(`Go to ${nextW.name}`, () => levelSelect(nextW), 'cta') : btn('World map', worldMap, 'cta'), btn('World map', worldMap))], true, 'other');
+  const w = L().world; addScore(worldStars(w) * 100);
+  runCheck(checkFor(WORLD_CHECK[w.id], (m) => m.world === w.id), `${w.name}: check`, () => debrief('world'));
+}
+
+// ================= checks: three questions per world, two in booth mode =================
+// Every option is plain text in the same style: no colour or position gives the answer away.
+// A missed question comes back at the end of the same check; a miss from a puzzle brings its question in.
+const CHECKQ = {
+  'w1-idem': { q: 'Which task is idempotent: safe to run again and again?', opts: ["ansible.builtin.shell:\n  cmd: echo 'server_tokens off;' >> /etc/nginx/nginx.conf", "ansible.builtin.lineinfile:\n  path: /etc/nginx/nginx.conf\n  line: 'server_tokens off;'", 'ansible.builtin.service:\n  name: nginx\n  state: restarted'], a: 1,
+    why: 'lineinfile checks the file and adds the line only when it’s missing. echo >> appends another copy on every run, and state: restarted bounces nginx on every run.' },
+  'w1-recap': { q: 'This is the PLAY RECAP of a second run. What does it tell you?', code: 'web1    : ok=3  changed=0  unreachable=0  failed=0\nweb2    : ok=3  changed=1  unreachable=0  failed=0', opts: ['web2 failed on the second run.', 'web2 was already right, so Ansible skipped it.', 'A task did work on web2 again although nothing had drifted: the play isn’t idempotent there.'], a: 2,
+    why: 'changed=1 on a second run means a task changed web2 again. An idempotent play reports changed=0 the second time. Look for shell or state: restarted.' },
+  'w1-order': { q: 'This play fails on every server that doesn’t have nginx yet. Why?', code: 'tasks:\n  - ansible.builtin.service:\n      name: nginx\n      state: started\n  - ansible.builtin.dnf:\n      name: nginx\n      state: present', opts: ['The service task runs before nginx is installed.', 'The service task also needs enabled: true.', 'dnf needs state: latest to install nginx.'], a: 0,
+    why: 'Tasks run in the order they are written. Starting nginx fails where it isn’t installed, and a host that fails leaves the rest of the play, so dnf never runs there.' },
+  'w2-handler': { q: 'Which line makes the handler run?', code: 'tasks:\n  - ansible.builtin.lineinfile:\n      path: /etc/nginx/nginx.conf\n      line: server_tokens off;\n    notify: Restart app\nhandlers:\n  - name: Restart app\n    ansible.builtin.service:\n      name: nginx\n      state: restarted', opts: ['handlers:', 'notify: Restart app', 'state: restarted'], a: 1,
+    why: 'notify: queues the handler, only on hosts where that task changed something. handlers: only defines it, and state: restarted is what it does when it runs.' },
+  'w2-pattern': { q: 'group_vars: web has app_pkg: nginx, db has app_pkg: mariadb-server. A play with hosts: db runs dnf with name: {{ app_pkg }}. What happens on web1?', opts: ['web1 gets nginx.', 'web1 gets mariadb-server.', 'Nothing: web1 isn’t in the db group, so the play doesn’t run there.'], a: 2,
+    why: 'hosts: is a pattern, and the play runs only on the hosts it matches. Each matched host fills in {{ app_pkg }} from its own group.' },
+  'w2-restart': { q: 'On every second run, every web server shows changed=1 from this task. What’s the best fix?', code: '- name: Restart nginx\n  ansible.builtin.service:\n    name: nginx\n    state: restarted', opts: ['Remove it, and add notify: Restart app to the task that changes the config.', 'Run the play a third time.', 'Add changed_when: false so the recap shows changed=0.'], a: 0,
+    why: 'A handler restarts nginx only when its config changed. changed_when: false would only hide it: nginx would still restart on every run.' },
+  'w3-check': { q: 'A Check job reaches a server with no nginx yet. dnf says it would install nginx, then the service task fails. Why?', opts: ['The server is broken and must be fixed by hand.', 'Check mode installs nothing, so the service isn’t there for the next task.', 'Check mode can’t use the Machine credential.'], a: 1,
+    why: 'In check mode Ansible changes nothing: dnf only reports it would install nginx, so the service task can’t find it. On a real run dnf installs it first. A playbook can skip such a task in a dry run with when: not ansible_check_mode.' },
+  'w3-limit': { q: 'Tonight only the web servers may change. Which job template setting does that?', opts: ['Inventory: Staging lab', 'Job type: Check', 'Limit: web'], a: 2,
+    why: 'Limit is a host pattern that narrows the hosts a job runs on. Staging lab is a different set of hosts, and Check changes nothing at all.' },
+  'w3-schedule': { q: 'A schedule launches site.yml every 15 minutes. Nobody has touched a server since the last run. What should the recap show?', opts: ['changed=0 on every host.', 'changed=1 on every host: it applies everything again.', 'failed on every host: there is nothing to do.'], a: 0,
+    why: 'site.yml is idempotent: with no drift, every task finds the state already right and reports ok.' },
+};
+const WORLD_CHECK = { bench: ['w1-idem', 'w1-recap', 'w1-order'], hall: ['w2-handler', 'w2-pattern', 'w2-restart'], control: ['w3-check', 'w3-limit', 'w3-schedule'] };
+const BOOTH_CHECK = ['w1-idem', 'w1-recap'];
+// a check's questions, plus the question for every miss that has one (the comeback), each once
+function checkFor(base, pick) {
+  const ids = [...base];
+  for (const m of SESSION.misses) if (pick(m) && m.q && !ids.includes(m.q)) ids.push(m.q);
+  return ids;
+}
+const CHK = { queue: [], cur: null, right: 0, asked: [], done: null }; // the check in progress (tests read it)
+function runCheck(ids, head, done) {
+  Object.assign(CHK, { queue: ids.map((id) => ({ id, second: false })), cur: null, right: 0, asked: [], head, done, total: ids.length });
+  nextQuestion();
+}
+function nextQuestion() {
+  const item = CHK.queue.shift(); CHK.cur = item;
+  if (!item) { const d = CHK.done; CHK.done = null; return d && d(); }
+  const qd = CHECKQ[item.id];
+  showCard(() => [h('div', { class: 'kicker', text: `${CHK.head} · ${item.second ? 'second try' : `question ${CHK.asked.filter((a) => !a.second).length + 1} of ${CHK.total}`}` }),
+    h('div', { class: 'check-q' }, h('h2', { text: qd.q }), qd.code ? h('pre', { text: qd.code }) : null),
+    h('div', { class: 'check-opts', role: 'group', 'aria-label': 'Answers' }, qd.opts.map((o, i) => btn(o, () => answer(i), 'sec opt-a', { 'data-i': i })))], true, 'check');
+}
+function answer(i) {
+  const item = CHK.cur; if (!item) return; const qd = CHECKQ[item.id]; const good = i === qd.a;
+  CHK.asked.push({ id: item.id, second: item.second, good });
+  if (good) CHK.right++;
+  else if (!item.second) CHK.queue.push({ id: item.id, second: true }); // it comes back at the end of this check
+  else if (!SESSION.misses.some((m) => m.c === 'q:' + item.id)) SESSION.misses.push({ lv: S.level ? S.level.id : '', world: S.level ? S.level.world.id : 'bench', where: 'Check question', c: 'q:' + item.id, what: qd.q, right: qd.opts[qd.a].replace(/\n\s*/g, ' '), why: qd.why, q: null, shown: false });
+  sfx(good ? 880 : 220, .12, good ? 'sine' : 'triangle');
+  showCard(() => [h('div', { class: 'kicker', text: CHK.head }), h('p', { class: 'verdict', text: good ? 'Right.' : `Not quite. You picked: ${qd.opts[i].replace(/\n\s*/g, ' ')}` }),
+    h('h2', { text: qd.q }), !good ? h('p', null, h('b', { text: 'Right answer: ' }), qd.opts[qd.a].replace(/\n\s*/g, ' ')) : null,
+    h('p', { class: 'why-line', text: qd.why }),
+    !good && !item.second ? h('p', { class: 'par', text: 'This question comes back before the end of the check.' }) : null,
+    h('div', { class: 'row' }, btn('Next', nextQuestion, 'cta'))], true, 'check');
+}
+
+// ================= the end screen: after a world, a booth run, or a quit =================
+const DEEPER = {
+  bench: [['Red Hat Ansible Automation Platform 2.7: Get started automating with playbooks', DOC.rhpb], ['ansible.builtin.lineinfile module', DOC.line]],
+  hall: [['Handlers: running operations on change', DOC.handlers], ['How to build your inventory (group variables)', DOC.inventory]],
+  control: [['Red Hat Ansible Automation Platform 2.7: Job templates', DOC.jt], ['Validating tasks: check mode', DOC.check]],
+};
+function debrief(kind, then) {
+  const lv = L(); const w = lv ? lv.world : WORLDS[0]; const nextW = lv ? WORLDS[lv.wi + 1] : WORLDS[1];
+  const mine = SESSION.misses.filter((m) => !m.shown && (kind !== 'world' || m.world === w.id));
+  mine.forEach((m) => { m.shown = true; });
+  const head = { world: `${w.name}: done`, booth: 'Your run', quit: 'Before you go' }[kind];
+  const total = worldStars(w);
+  const deeper = DEEPER[w.id];
+  showCard(() => [h('div', { class: 'kicker', text: kind === 'world' ? `World ${lv.wi + 1}` : 'Idempotent' }), h('h2', { text: head }),
+    kind === 'world' ? h('div', { class: 'stars', text: `★ ${total} / ${levelsOf(w).length * 3}` }) : null,
+    CHK.asked.length && kind !== 'quit' ? h('p', { class: 'par', text: `Check: ${CHK.asked.filter((a) => a.good && !a.second).length} of ${CHK.total} right first time${CHK.asked.some((a) => a.second && a.good) ? ', the rest on the second try' : ''}.` }) : null,
+    h('h3', { text: 'You can now…' }), h('ul', { class: 'learn' }, w.canNow.map((t) => h('li', { text: t }))),
+    h('h3', { text: mine.length ? 'What you missed, and the right answer' : 'What you missed' }),
+    mine.length ? h('ul', { class: 'misses' }, mine.map((m) => h('li', null, h('b', { text: `${m.where}: ` }), `${m.what}. `, m.right ? [h('b', { text: 'Right: ' }), `${m.right} `] : null, m.why ? h('span', { class: 'par', text: `Why: ${m.why}` }) : null)))
+      : h('p', { text: SESSION.runs ? 'Nothing: every run and answer was right. Nice.' : 'Nothing yet: you haven’t run a play. The ideas above are what the first world teaches.' }),
+    h('h3', { text: 'Go deeper' }),
+    h('ul', { class: 'deeper' },
+      deeper.map(([t, u], i) => h('li', null, booth ? [h('span', { class: 'mono', text: t }), i === 0 ? h('span', { class: 'qr', 'aria-label': `QR code: ${t}` }, qrSvg(u)) : null] : h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', text: t }))),
+      h('li', null, 'On any machine with Ansible: ', h('code', { text: 'ansible-doc ansible.builtin.dnf' }), ' shows a module’s options and examples.'),
+      h('li', { text: kind === 'world' && nextW ? `Next: ${nextW.name}. ${nextW.blurb}` : 'Next in the arcade: $ exit 0, to name the right command-line tool, ansible-playbook and ansible-doc among them.' })),
+    h('div', { class: 'row' }, kind === 'world'
+      ? [nextW ? btn(`Go to ${nextW.name}`, () => levelSelect(nextW), 'cta') : btn('World map', worldMap, 'cta'), nextW ? btn('World map', worldMap) : null]
+      : btn(kind === 'booth' ? 'Next' : 'Back to the title', then || title, 'cta')),
+  ], true, 'debrief');
 }
 
 // ================= screens =================
@@ -1567,11 +1749,14 @@ function title() {
     h('div', { class: 'row', style: 'margin:0 0 10px' }, logo('aap', 'big', 'Red Hat Ansible Automation Platform')),
     h('h1', { text: 'Idempotent' }),
     h('p', { class: 'lead', text: 'Bring a fleet of servers to its desired state with a short Ansible play. Then run it again: if nothing changes, you win the gold.' }),
+    youLearn(),
     h('div', { class: 'row' }, btn('Play', worldMap, 'cta'), btn('How to play', howTo), btn('Look', looks), btn('Settings', settings), btn('Scores', scores)),
     h('div', { class: 'setrow modes', role: 'group', 'aria-label': 'Puzzle mode' }, h('span', { text: isEasy() ? 'Easy mode: plays start almost done, in plain words.' : 'Expert mode: every play starts empty.' }),
       h('span', { class: 'row', style: 'margin:0' }, ['easy', 'expert'].map((m) => btn(m === 'easy' ? 'Easy' : 'Expert', () => { setMode(m); title(); }, 'sec', { 'aria-pressed': String((m === 'easy') === isEasy()) })))),
   ], false, 'title');
 }
+const YOU_LEARN = ['Why a good Ansible play changes nothing the second time it runs, and why a shell command can’t promise that.', 'How to read a PLAY RECAP: ok, changed, failed and unreachable.', 'Modules, handlers, host groups, and job templates in Ansible Automation Platform.'];
+function youLearn(n = 3) { return [h('h3', { class: 'learn-h', text: 'You’ll learn' }), h('ul', { class: 'learn' }, YOU_LEARN.slice(0, n).map((t) => h('li', { text: t })))]; }
 function howTo() {
   showCard(() => [h('h2', { text: 'How to play' }),
     h('ol', { class: 'howto' },
@@ -1598,6 +1783,7 @@ function worldMap() {
 function levelSelect(w) {
   const wi = WORLDS.indexOf(w);
   showCard(() => [h('div', { class: 'kicker', text: `World ${wi + 1}` }), h('h2', { text: w.name }), h('p', { class: 'lead', text: w.blurb }),
+    h('h3', { class: 'learn-h', text: 'In this world you’ll learn to' }), h('ul', { class: 'learn' }, w.learn.map((t) => h('li', { text: t }))),
     h('div', { class: 'levels' }, levelsOf(w).map((l, i, ls) => {
       const prev = store.openAll || i === 0 || (store.stars[ls[i - 1].id] || []).some(Boolean) || (ls[i - 1].easyOnly); const st = store.stars[l.id] || [];
       return h('button', { class: 'lvl', type: 'button', 'aria-disabled': prev ? null : 'true', onclick: () => prev ? startLevel(l.id) : toast('Earn a star on the puzzle before to open this one.') },
@@ -1650,11 +1836,16 @@ function menu() {
   if (!S.level) return title();
   showCard(() => [h('h2', { text: 'Paused' }),
     h('div', { class: 'row' }, btn('Resume', hideCard, 'cta'), btn('How to play', howTo), btn('Look', looks), btn('Settings', settings),
-      btn('Puzzles', () => levelSelect(L().world)), btn('Quit to title', title))], false, 'other');
+      btn('Puzzles', () => levelSelect(L().world)), btn('Quit to title', quit))], false, 'other');
+}
+function quit() {
+  if (SESSION.runs || SESSION.misses.some((m) => !m.shown)) return debrief('quit', title);
+  title();
 }
 function escape() {
   if (picker) return closePicker();
   if (booth) return;
+  if (cardOpen() && ['check', 'debrief'].includes($('#screen').dataset.kind)) return; // answer or use the buttons
   if (cardOpen() && $('#screen').dataset.kind !== 'title') { if (S.level && S.phase !== 'done') hideCard(); else title(); return; }
   if (S.level) menu();
 }
@@ -1665,12 +1856,14 @@ function coach() {
   clearCoach(); const lv = L(); if (!lv || S.phase !== 'edit' || cardOpen()) return;
   const mark = (el, tip) => { if (!el) return; el.classList.add('coach'); if (tip && coach.last !== tip) { coach.last = tip; toast(tip, 5000); } };
   if (lv.id === 'w1-0') return mark($('#runB'), 'Press Run.');
+  // coaching points at the controls, never at the answer: which module and which value is the player's call
   if (lv.id === 'w1-1' && !store.coached) {
-    if (!S.play.length) return mark($('#tray .tile[data-m="dnf"]'), 'Tap ＋ dnf to add a task to your play.');
-    const t = S.play[0];
-    if (t.m === 'dnf' && (store.pickerUsed || 0) < 1) return mark($('#tasks [data-i="0"] .pv'), 'Settings are choices: tap name: to see every value.');
-    if (t.m === 'dnf' && t.name !== 'nginx') return mark($('#tasks [data-i="0"] .pv'), 'Choose nginx for name:.');
-    const r = $('#runB'); if (r && !r.disabled) { mark(r, 'Now press Run.'); store.coached = true; save(); }
+    if (!S.play.length) return mark($('#tray'), 'Tap a task in this tray to add it to your play. Which one checks before it acts?');
+    if (S.play[0].m === 'shell' && !S.tries) return mark($('#runB'), 'Press Run and watch the second run.');
+    if (S.play[0].m === 'shell') return mark($('#tray'), 'The shell task changed every server again. Add a different task from the tray, and remove the shell one with ✕.');
+    const t = S.play.find((x) => x.m !== 'shell');
+    if (t && (store.pickerUsed || 0) < 1) return mark($(`#tasks [data-i="${S.play.indexOf(t)}"] .pv`), 'Settings are choices: tap one to see every value.');
+    const r = $('#runB'); if (r && !r.disabled) { mark(r, 'Press Run when your play is ready.'); store.coached = true; save(); }
     return;
   }
   if (lv.id === 'w2-1' && S.playHosts === 'all' && !S.play.length) return mark($('#hostsB'), 'Tap hosts: to choose which group this play runs on.');
@@ -1681,15 +1874,19 @@ function coach() {
 function boothTitle() {
   stopClock(); music.start(LOOKS[document.documentElement.dataset.look].world);
   showCard(() => [h('div', { class: 'row', style: 'margin:0 0 10px' }, logo('aap', 'big', 'Red Hat Ansible Automation Platform')),
-    h('h1', { text: 'Idempotent' }), h('p', { class: 'lead', text: 'Three quick puzzles. Write an Ansible play, run it twice. If the second run changes nothing, you win.' }),
+    h('h1', { text: 'Idempotent' }), h('p', { class: 'lead', text: 'Three quick puzzles. Write an Ansible play, run it twice. If the second run changes nothing, you win.' }), youLearn(2),
     h('div', { class: 'row' }, btn('Touch to play', boothStart, 'cta'), btn('Today’s top 10', scores))], false, 'title');
 }
 const BOOTH_RUN = ['w1-1', 'w1-2', 'w1-4'];
-function boothStart() { S.boothRun = { i: 0, score: 0 }; startLevel(BOOTH_RUN[0]); }
+function boothStart() { S.boothRun = { i: 0, score: 0 }; SESSION.runs = 0; SESSION.misses = []; startLevel(BOOTH_RUN[0]); }
 function boothNext() {
   const b = S.boothRun; b.i++;
   if (b.i < BOOTH_RUN.length) return startLevel(BOOTH_RUN[b.i]);
-  initials(b.score);
+  stopClock();
+  runCheck(checkFor(BOOTH_CHECK, () => true).slice(0, 3), 'Quick check', () => {
+    b.score += CHK.right * 50;
+    debrief('booth', () => initials(b.score));
+  });
 }
 function initials(score) {
   let name = '';
