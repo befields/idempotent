@@ -15,7 +15,7 @@ const text = (p) => p.evaluate(() => document.querySelector('#card').textContent
     ok(W.every((w) => w.learn >= 2 && w.learn <= 3 && w.canNow >= 2 && w.canNow <= 3), 'every world has two or three objectives and two or three “You can now…” lines');
     ok(await p.evaluate(() => { levelSelect(WORLDS[1]); return [...document.querySelectorAll('#card .learn li')].map((l) => l.textContent).join('|') === WORLDS[1].learn.join('|'); }), 'each world card shows its objectives');
     ok(await p.evaluate(() => ALL_LEVELS.every((l) => { startLevel(l.id); const t = document.querySelector('#card .lv-learn'); return l.learn && t && t.textContent.includes(l.learn); })), 'every puzzle’s opening card says what you’ll learn in it');
-    const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8').split('## 🎓 What you\'ll learn')[1].split('\n## ')[0];
+    const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8').split(/^## What you.ll learn/m)[1].split('\n## ')[0];
     const lines = await p.evaluate(() => [...YOU_LEARN, ...WORLDS.flatMap((w) => w.learn)]);
     ok(lines.every((l) => readme.includes(l)), 'the README “What you’ll learn” lists the same lines as the game');
 
