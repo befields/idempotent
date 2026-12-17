@@ -45,7 +45,13 @@ const { ok, launch, open, clean, done } = require('./lib.cjs');
     const typePin = (pin) => p.evaluate((pin) => { for (const c of pin) [...document.querySelectorAll('#card .keys button')].find((x) => x.textContent === c).click(); }, pin);
     await typePin('2468');
     ok(await p.$eval('#card h2', (e) => e.textContent) === 'Staff', 'a new PIN opens the staff menu');
-    ok(await p.evaluate(() => store.staffPin && !JSON.stringify(store).includes('2468')), 'the PIN is stored only as a salted hash');
+    // Check the stored shape, not a text search: a random salt or hash can contain "2468" by chance.
+    ok(await p.evaluate(() => {
+      const sp = store.staffPin;
+      const plain = (v) => v === '2468' || v === 2468 || (v && typeof v === 'object' && Object.values(v).some(plain));
+      return !!sp && Object.keys(sp).sort().join() === 'hash,salt' && Number.isInteger(sp.salt)
+        && sp.hash === pinHash('2468', sp.salt) && !plain(store);
+    }), 'the PIN is stored only as a salted hash');
     await p.evaluate(() => staffGate()); await typePin('2468');
     ok(await p.$eval('#card h2', (e) => e.textContent) === 'Staff', 'the right PIN opens the staff menu');
     await p.evaluate(() => staffGate());
