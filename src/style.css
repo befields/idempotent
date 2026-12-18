@@ -367,3 +367,13 @@ button { font: inherit; color: inherit; }
 .modes .sec[aria-pressed=true] { border-color: var(--focus); background: var(--panel3); box-shadow: inset 0 0 0 1px var(--focus); }
 .want-col .row { margin: 0; }
 .pv.fixed { cursor: default; background: transparent; }
+
+/* ================= attract mode ================= */
+#demoTag { position: fixed; left: 50%; top: calc(var(--hud) + 10px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; padding: 8px 16px; border-color: var(--gold); color: var(--gold); font: 700 .95rem var(--mono); letter-spacing: .08em; white-space: nowrap; pointer-events: none; animation: demo-pulse 2.4s ease-in-out infinite; }
+#demoCursor { position: fixed; left: 50%; top: 70%; z-index: 31; width: 30px; height: 30px; pointer-events: none; transition: left .55s cubic-bezier(.3, .7, .3, 1), top .55s cubic-bezier(.3, .7, .3, 1), transform .12s; }
+#demoCursor svg { width: 100%; height: 100%; display: block; fill: var(--text); stroke: var(--bg); stroke-width: 1.5; filter: drop-shadow(0 2px 3px var(--shade)); }
+#demoCursor.press { transform: scale(.82); }
+#demoTag[hidden], #demoCursor[hidden] { display: none; }
+[data-motion=paused] #demoTag { animation: none; }
+[data-motion=paused] #demoCursor { transition: none; }
+@keyframes demo-pulse { 50% { opacity: .72; } }

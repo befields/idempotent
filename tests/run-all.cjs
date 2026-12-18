@@ -6,7 +6,7 @@ const path = require('path');
 const T = (f, ...a) => [path.join(__dirname, f), ...a];
 const GROUPS = {
   rules: T('rules-test.cjs'), worlds: T('worlds-test.cjs'), easy: T('easy-test.cjs'), ui: T('ui-test.cjs'), 'sizes-dark': T('sizes-test.cjs', 'dark'), 'sizes-light': T('sizes-test.cjs', 'light'),
-  booth: T('booth-test.cjs'), offline: T('offline-test.cjs'), learning: T('learning-test.cjs'),
+  booth: T('booth-test.cjs'), demo: T('demo-test.cjs'), offline: T('offline-test.cjs'), learning: T('learning-test.cjs'),
 };
 const want = process.argv.slice(2); const names = want.length ? want : Object.keys(GROUPS);
 for (const n of names) if (!GROUPS[n]) { console.error(`unknown group ${n}; groups: ${Object.keys(GROUPS).join(', ')}`); process.exit(2); }

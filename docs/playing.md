@@ -63,6 +63,15 @@ Each world opens when the previous boss has a star. **Settings → Open every wo
 
 The modules are the real `ansible.builtin` modules `dnf`, `service`, `lineinfile`, `user` and `shell`. Win or lose, every puzzle ends on its fact cards with links to the docs. Each world ends with a three-question check (booth mode: a two-question quick check), and then an end screen: what you can now do, every miss with the right answer and why, and where to go deeper. Quitting from the menu shows the same end screen. A question you miss comes back before the check ends, and a mistake you made in a puzzle brings its question into the next check.
 
+## Demo (attract mode)
+
+Leave the title screen alone for 20 seconds and the game plays itself, like an arcade cabinet: a pretend pointer builds two plays the right way (World 1's *One line of config* and World 2's *Restart only on change*, with a handler), runs each twice and earns the gold. Then it goes back to the title. A **DEMO · press any key** label shows while it runs.
+
+- **Any key, click, tap or gamepad button** ends it at once and goes back to the title; that press does nothing else.
+- **It saves nothing** (no stars, scores or settings) and makes no sound.
+- **It doesn't start by itself** with Pause motion on (or `prefers-reduced-motion`), or in booth mode, which has its own idle screens.
+- **`?demo=1`** (`idempotent.html?demo=1`) starts it after about 2 seconds on the title and loops it, for recording or embedding; nothing is saved on that page. Add `&label=0` to hide the label for a clean capture. A key press stops the loop.
+
 ## Booth mode
 
 Open with `?booth` (`idempotent.html?booth`), or turn it on in the staff menu. It stays on until it's turned off.
