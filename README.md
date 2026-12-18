@@ -43,6 +43,8 @@ Every rule the game simulates and every fact card it shows has its source in [`d
 
 **The goal:** up to three stars per puzzle: every host matches the desired state, in par tasks or fewer, and the second run changes nothing. Fifteen puzzles in three worlds, each ending in a short check. **Easy** (the default) starts every play almost done, in plain words; **Expert** starts from an empty play. Worlds, booth mode and the details: [`docs/playing.md`](docs/playing.md).
 
+**Demo:** leave the title alone for 20 seconds and the game plays itself for about 35 seconds: it builds *One line of config* and runs it twice for the gold, then does the same with *Restart only on change*, then the title comes back. Any key, click, tap or gamepad button ends it (that press does nothing else). It saves nothing, makes no sound, and never starts by itself with reduced motion on (your system's setting, or Pause motion) or in booth mode. `idempotent.html?demo=1` starts it after about 2 seconds and loops it; `&label=0` hides the DEMO label.
+
 ## Screenshots
 
 <table>
