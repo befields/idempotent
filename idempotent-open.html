@@ -399,6 +399,16 @@ button { font: inherit; color: inherit; }
 .want-col .row { margin: 0; }
 .pv.fixed { cursor: default; background: transparent; }
 
+/* ================= attract mode ================= */
+#demoTag { position: fixed; left: 50%; top: calc(var(--hud) + 10px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 30; padding: 8px 16px; border-color: var(--gold); color: var(--gold); font: 700 .95rem var(--mono); letter-spacing: .08em; white-space: nowrap; pointer-events: none; animation: demo-pulse 2.4s ease-in-out infinite; }
+#demoCursor { position: fixed; left: 50%; top: 70%; z-index: 31; width: 30px; height: 30px; pointer-events: none; transition: left .55s cubic-bezier(.3, .7, .3, 1), top .55s cubic-bezier(.3, .7, .3, 1), transform .12s; }
+#demoCursor svg { width: 100%; height: 100%; display: block; fill: var(--text); stroke: var(--bg); stroke-width: 1.5; filter: drop-shadow(0 2px 3px var(--shade)); }
+#demoCursor.press { transform: scale(.82); }
+#demoTag[hidden], #demoCursor[hidden] { display: none; }
+[data-motion=paused] #demoTag { animation: none; }
+[data-motion=paused] #demoCursor { transition: none; }
+@keyframes demo-pulse { 50% { opacity: .72; } }
+
 </style>
 </head>
 <body>
@@ -514,13 +524,15 @@ const show = (v) => (v == null ? '(not set)' : String(v));
 const KEY = 'idempotent-v1';
 let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { store = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+const save = () => { if (DEMO.on || DEMO.url) return; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }; // the demo saves nothing
 store.stars = store.stars || {};          // level id -> best stars [a, b, c]
 store.board = store.board || [];          // local top 10
 store.boothBoard = store.boothBoard || []; // booth runs
 store.vol = store.vol || { music: 60, sfx: 70 };
 
 const params = new URLSearchParams(location.search);
+// attract mode (see "attract mode" below): ?demo=1 plays the demo in a loop for the arcade site, &label=0 hides its label
+const DEMO = { on: false, url: params.get('demo') === '1', loop: params.get('demo') === '1', label: params.get('label') !== '0', run: 0, lastInput: Date.now(), titleAt: Date.now(), snap: null, swallowPointer: false, swallowUntil: 0, swallowKey: null };
 if (params.has('booth')) { store.booth = params.get('booth') !== 'off'; save(); }
 let booth = !!store.booth;
 
@@ -1023,7 +1035,7 @@ const FACT = {
 const FACTS_CHECKED = '2026-12-14';
 
 // ================= state of the current level =================
-const S = { level: null, hosts: [], play: [], phase: 'edit', tries: 0, hintN: 0, sel: -1, clock: 0, clockT: null, boothRun: null, playHosts: 'web', jt: {}, launches: 0, failedLaunch: false, checked: false, res: null, misses: 0, shown: false };
+const S = { gen: 0, level: null, hosts: [], play: [], phase: 'edit', tries: 0, hintN: 0, sel: -1, clock: 0, clockT: null, boothRun: null, playHosts: 'web', jt: {}, launches: 0, failedLaunch: false, checked: false, res: null, misses: 0, shown: false };
 const L = () => S.level;
 const isAap = () => !!(L() && L().aap);
 const freshHosts = () => L().hosts.map((d) => mkHost(d));
@@ -1032,7 +1044,7 @@ function startLevel(id) {
   const raw = levelById(id); if (!raw) return;
   const ez = isEasy() ? EASY[id] : null;
   const lv = ez ? { ...raw, easy: ez, tiles: ez.tiles || raw.tiles, vals: { ...raw.vals, ...(ez.vals || {}) } } : raw;
-  S.level = lv; S.hosts = freshHosts(); S.play = ez && ez.start ? ez.start.map((t) => ({ ...t })) : []; S.misses = 0; S.shown = false; S.hl = null; S.phase = 'edit'; S.tries = 0; S.hintN = 0; S.sel = -1; S.res = null;
+  S.gen++; S.level = lv; S.hosts = freshHosts(); S.play = ez && ez.start ? ez.start.map((t) => ({ ...t })) : []; S.misses = 0; S.shown = false; S.hl = null; S.phase = 'edit'; S.tries = 0; S.hintN = 0; S.sel = -1; S.res = null;
   S.playHosts = lv.defHosts || (lv.want && !Array.isArray(lv.want) ? 'all' : 'web');
   S.jt = {}; S.launches = 0; S.failedLaunch = false; S.checked = false;
   if (lv.aap) for (const k of lv.jt) S.jt[k] = (ez && ez.jt && ez.jt[k]) || ((k === 'job_type') ? 'Run' : (k === 'limit' || k === 'schedule') ? '(none)' : null);
@@ -1387,16 +1399,16 @@ async function runPlay() {
   S.phase = 'run'; S.tries++; clearCoach(); closePicker(false); stopClock();
   S.hosts = freshHosts(); S.res = null; render();
   openLog('$ ansible-playbook -i inventory site.yml');
-  const only = matchHosts(S.playHosts);
+  const only = matchHosts(S.playHosts); const gen = S.gen; // a quit to the title (or the end of the demo) stops the run
   const r1 = runOnce(S.hosts, { tasks: S.play, only });
-  await showRun(r1, 1);
+  await showRun(r1, 1); if (gen !== S.gen) return;
   const ok1 = reached(S.hosts) && r1.tot.failed === 0;
   let r2 = null;
   if (ok1) {
-    await printLine(['h', '\n# Run it again: nothing should change.'], 500);
+    await printLine(['h', '\n# Run it again: nothing should change.'], 500); if (gen !== S.gen) return;
     $('#runTitle').textContent = '$ ansible-playbook -i inventory site.yml   # second run';
     r2 = runOnce(S.hosts, { tasks: S.play, only });
-    await showRun(r2, 2);
+    await showRun(r2, 2); if (gen !== S.gen) return;
   }
   S.phase = 'done';
   const stars = [ok1, ok1 && S.play.length <= L().par && !S.shown, !!(r2 && r2.tot.changed === 0 && r2.tot.failed === 0)];
@@ -1743,7 +1755,7 @@ function showCard(build, wide, kind = 'other') {
 function hideCard() { $('#screen').classList.remove('on'); }
 const cardOpen = () => $('#screen').classList.contains('on');
 function title() {
-  S.level = null; S.boothRun = null; stopClock(); $('#main').textContent = ''; $('#where').textContent = '';
+  S.gen++; DEMO.titleAt = Date.now(); S.level = null; S.boothRun = null; stopClock(); $('#main').textContent = ''; $('#where').textContent = '';
   if (booth) return boothTitle();
   showCard(() => [
     h('div', { class: 'row', style: 'margin:0 0 10px' }, logo('aap', 'big', 'Red Hat Ansible Automation Platform')),
@@ -1941,7 +1953,7 @@ let ac = null;
 const audio = () => { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { ac = null; } return ac; };
 const vol = (k) => Math.max(0, Math.min(100, store.vol[k] ?? 60)) / 100;
 function sfx(f, d, type) {
-  if (store.sfx === false || !audio()) return;
+  if (DEMO.on || store.sfx === false || !audio()) return;
   const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
   g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(Math.max(.0002, .06 * vol('sfx')), ac.currentTime + .01);
   g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d + .15); o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d + .2);
@@ -1979,6 +1991,7 @@ const music = (() => {
   return {
     on: () => !!timer, theme: () => cur,
     start(id) {
+      if (DEMO.on) return this.stop(); // the demo is silent
       id = THEMES[id] ? id : (cur || 'bench');
       if (timer && cur === id) return;
       this.stop(); cur = id; th = THEMES[id];
@@ -2061,7 +2074,8 @@ function pollPad() {
     const ax = p.axes || [];
     const now = { u: b(12) || ax[1] < -.6, d: b(13) || ax[1] > .6, l: b(14) || ax[0] < -.6, r: b(15) || ax[0] > .6, a: b(0), bk: b(1), y: b(3), st: b(9) };
     const edge = (k) => now[k] && !padPrev[k];
-    if (Object.values(now).some(Boolean)) poke();
+    if (Object.values(now).some(Boolean)) { poke(); DEMO.lastInput = Date.now(); DEMO.loop = false; }
+    if (DEMO.on && Object.entries(now).some(([k, v]) => v && !padPrev[k])) { endDemo(); Object.assign(padPrev, now); return requestAnimationFrame(pollPad); } // the button ends the demo and does nothing else
     for (const k of ['u', 'd', 'l', 'r']) if (edge(k)) moveFocus(k);
     if (edge('a') && document.activeElement && document.activeElement.click) document.activeElement.click();
     if (edge('y') && !cardOpen()) { if (isAap()) runJob(); else runPlay(); }
@@ -2070,6 +2084,100 @@ function pollPad() {
   }
   requestAnimationFrame(pollPad);
 }
+
+// ================= attract mode: the game plays itself =================
+// Left on the title screen for 20 s with no input, the game plays two puzzles by itself, the way a good player
+// would, with the game's own engine: it builds each play task by task, picks the right settings, runs it twice and
+// earns the gold. Then it goes back to the title and the idle clock starts again.
+// Any key, click, tap or gamepad button ends the demo at once and goes back to the title; that input does nothing else.
+// It doesn't start by itself in booth mode (booth has its own idle screens) or when motion is paused or reduced.
+// ?demo=1 starts it after about 2 s on the title and loops it, for the arcade site; &label=0 hides the DEMO label.
+// The demo saves nothing (the settings are copied before and put back after, and save() does nothing while it runs),
+// and it makes no sound.
+const DEMO_STOP = Symbol('demo stopped');
+const DEMO_PLAN = [
+  // World 1: install, configure and start nginx, idempotently, in three module tasks
+  { level: 'w1-4', steps: [['tile', 'dnf'], ['tile', 'lineinfile'], ['tile', 'service'], ['pick', 2, 'enabled', 'true'], ['run']] },
+  // World 2: change the config and restart only where it changed, with a handler
+  { level: 'w2-3', steps: [['tile', 'lineinfile'], ['pick', 0, 'notify', 'Restart app'], ['run']] },
+];
+function demoEl(id, make) { let e = document.getElementById(id); if (!e) { e = make(); document.body.append(e); } return e; }
+function demoChrome(on) {
+  document.documentElement.dataset.demo = on ? 'on' : 'off';
+  const tag = demoEl('demoTag', () => h('div', { id: 'demoTag', class: 'panel', role: 'status', text: 'DEMO · press any key' }));
+  tag.hidden = !on || !DEMO.label;
+  const cur = demoEl('demoCursor', () => h('div', { id: 'demoCursor', 'aria-hidden': 'true' }));
+  if (!cur.firstChild) { const NS = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); const p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M4 2l15 11.5-6.6 1 3.9 7.3-2.9 1.5-3.9-7.4L4 20.5z'); svg.append(p); cur.append(svg); }
+  cur.hidden = !on;
+}
+async function demoWait(run, ms) { await sleep(ms); if (run !== DEMO.run) throw DEMO_STOP; }
+async function demoUntil(run, test, ms = 30000) { const t0 = Date.now(); while (!test()) { if (Date.now() - t0 > ms) throw DEMO_STOP; await demoWait(run, 120); } }
+// move the pretend pointer to an element, then press it
+async function demoPress(run, el) {
+  if (!el) throw DEMO_STOP;
+  const r0 = el.getBoundingClientRect(); // on a phone the board scrolls: bring the target into view first
+  if (r0.top < 60 || r0.bottom > innerHeight - 10) { el.scrollIntoView({ block: 'center', behavior: motionPaused() ? 'auto' : 'smooth' }); await demoWait(run, motionPaused() ? 60 : 500); }
+  const cur = $('#demoCursor'); const r = el.getBoundingClientRect();
+  cur.style.left = `${Math.round(r.left + Math.min(r.width * .6, r.width - 8))}px`; cur.style.top = `${Math.round(r.top + r.height * .6)}px`;
+  await demoWait(run, motionPaused() ? 150 : 650);
+  cur.classList.add('press'); await demoWait(run, 160); cur.classList.remove('press');
+  el.click();
+}
+async function demoStep(run, [kind, a, b, c]) {
+  if (kind === 'tile') return demoPress(run, $(`#tray .tile[data-m="${a}"]`));
+  if (kind === 'pick') { // open a setting's list of choices and pick the right value
+    const field = $$(`#tasks [data-i="${a}"] button.pv`).find((x) => (x.getAttribute('aria-label') || '').startsWith(`${b}:`));
+    await demoPress(run, field); await demoWait(run, 700);
+    return demoPress(run, $$('.picker .opt').find((o) => o.querySelector('.mono').textContent === c));
+  }
+  if (kind === 'run') { await demoPress(run, $('#runB')); return demoUntil(run, () => S.phase === 'done' && cardOpen()); }
+}
+async function startDemo() {
+  if (DEMO.on || S.level) return;
+  DEMO.snap = JSON.stringify(store); DEMO.session = JSON.stringify(SESSION);
+  DEMO.on = true; const run = ++DEMO.run;
+  music.stop(); store.mode = 'expert'; store.coached = true; // expert: every play starts empty, so the demo builds it
+  demoChrome(true); const cur = $('#demoCursor'); cur.style.left = `${innerWidth / 2}px`; cur.style.top = `${innerHeight * .7}px`;
+  try {
+    for (const p of DEMO_PLAN) {
+      startLevel(p.level);
+      await demoWait(run, 2600); await demoPress(run, $('#card .cta')); // read the puzzle card, then Start
+      await demoWait(run, 900);
+      for (const st of p.steps) { await demoStep(run, st); await demoWait(run, 900); }
+      await demoWait(run, 3600); // read the result
+    }
+  } catch (e) { if (e !== DEMO_STOP) throw e; if (run === DEMO.run) endDemo(); return; }
+  if (run === DEMO.run) endDemo();
+}
+function endDemo() {
+  if (!DEMO.on) return;
+  DEMO.on = false; DEMO.run++;
+  store = JSON.parse(DEMO.snap); Object.assign(SESSION, JSON.parse(DEMO.session)); // put everything back as it was
+  document.documentElement.dataset.look = LOOKS[store.look] ? store.look : 'diorama'; syncHud();
+  closePicker(false); clearCoach(); demoChrome(false); stopClock();
+  title();
+}
+// any key, click, tap or gamepad button (see pollPad) ends the demo; moving the mouse only resets the idle clock
+for (const t of ['keydown', 'keyup', 'pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'touchend', 'click', 'contextmenu', 'wheel', 'pointermove']) {
+  window.addEventListener(t, (e) => {
+    if (!e.isTrusted) return; // the demo's own presses
+    DEMO.lastInput = Date.now();
+    if (t === 'pointermove' || t === 'wheel') return;
+    const start = t === 'keydown' || t === 'pointerdown' || t === 'mousedown' || t === 'touchstart';
+    if (start && !e.repeat) DEMO.loop = false;
+    let swallow = false;
+    if (DEMO.on && start) { endDemo(); swallow = true; if (t === 'keydown') DEMO.swallowKey = e.key; else DEMO.swallowPointer = true; }
+    else if (t === 'keydown' || t === 'keyup') { if (DEMO.swallowKey === e.key) { swallow = true; if (t === 'keyup') DEMO.swallowKey = null; } }
+    else if (DEMO.swallowPointer || Date.now() < DEMO.swallowUntil) { swallow = true; if (t === 'pointerup' || t === 'touchend' || t === 'mouseup') { DEMO.swallowPointer = false; DEMO.swallowUntil = Date.now() + 80; } }
+    if (swallow) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }
+  }, { capture: true, passive: false });
+}
+setInterval(() => {
+  if (DEMO.on || (booth && !DEMO.loop)) return;
+  if (S.level || picker || !cardOpen() || $('#screen').dataset.kind !== 'title') return;
+  const quiet = Date.now() - Math.max(DEMO.lastInput, DEMO.titleAt);
+  if (DEMO.loop ? quiet >= 2000 : quiet >= 20000 && !motionPaused() && !matchMedia('(prefers-reduced-motion: reduce)').matches) startDemo();
+}, 250);
 
 // ================= start =================
 function wireHud() {
