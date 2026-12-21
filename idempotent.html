@@ -524,6 +524,20 @@ const show = (v) => (v == null ? '(not set)' : String(v));
 const KEY = 'idempotent-v1';
 let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { store = {}; }
+// localStorage can hold anything (an old version, a hand edit): keep only values of the right shape,
+// so one bad value can't stop the game from starting.
+{
+  const obj = (x) => !!x && typeof x === 'object' && !Array.isArray(x), num = (x) => typeof x === 'number' && Number.isFinite(x), str = (x) => typeof x === 'string';
+  if (!obj(store)) store = {};
+  const keep = (k, ok) => { if (store[k] != null && !ok(store[k])) delete store[k]; };
+  for (const k of ['booth', 'coached', 'lookPinned', 'music', 'sfx', 'openAll', 'yamlOpen']) keep(k, (x) => typeof x === 'boolean');
+  keep('theme', (x) => x === 'dark' || x === 'light'); keep('motion', (x) => x === 'paused' || x === 'on'); keep('mode', (x) => x === 'easy' || x === 'expert');
+  keep('look', str); keep('lastName', (x) => str(x) && x.length <= 16); keep('pickerUsed', num); keep('pinMiss', num); keep('pinLockUntil', num);
+  keep('staffPin', (x) => obj(x) && num(x.salt) && str(x.hash));
+  keep('stars', (x) => obj(x) && Object.values(x).every((v) => Array.isArray(v) && v.length === 3 && v.every((b) => typeof b === 'boolean')));
+  keep('vol', (x) => obj(x) && num(x.music) && num(x.sfx));
+  for (const k of ['board', 'boothBoard']) { keep(k, Array.isArray); if (store[k]) store[k] = store[k].filter((e) => obj(e) && str(e.name) && num(e.score) && str(e.date)); }
+}
 const save = () => { if (DEMO.on || DEMO.url) return; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }; // the demo saves nothing
 store.stars = store.stars || {};          // level id -> best stars [a, b, c]
 store.board = store.board || [];          // local top 10
@@ -533,7 +547,8 @@ store.vol = store.vol || { music: 60, sfx: 70 };
 const params = new URLSearchParams(location.search);
 // attract mode (see "attract mode" below): ?demo=1 plays the demo in a loop for the arcade site, &label=0 hides its label
 const DEMO = { on: false, url: params.get('demo') === '1', loop: params.get('demo') === '1', label: params.get('label') !== '0', run: 0, lastInput: Date.now(), titleAt: Date.now(), snap: null, swallowPointer: false, swallowUntil: 0, swallowKey: null };
-if (params.has('booth')) { store.booth = params.get('booth') !== 'off'; save(); }
+// ?booth turns booth mode on; ?booth=off leaves it only when no staff PIN guards it (the staff menu does that)
+if (params.has('booth') && (params.get('booth') !== 'off' || !store.staffPin)) { store.booth = params.get('booth') !== 'off'; save(); }
 let booth = !!store.booth;
 
 // ================= theme, motion, look =================
@@ -1358,7 +1373,10 @@ function runOnce(hosts, { tasks, check = false, name, failAll = null, only = nul
       lines.push(['failed', `fatal: [${x.name}]: UNREACHABLE! => {"changed": false, "msg": ${JSON.stringify(failAll || `Failed to connect to the host via ssh: ssh: connect to host ${x.name} port 22: No route to host`)}, "unreachable": true}`]);
     } else { stats[x.name].ok++; g[x.name] = { r: 'ok' }; lines.push(['ok', `ok: [${x.name}]`]); }
   }
-  steps.push({ task: 'Gathering Facts', res: g }); lines.push(['', '']);
+  // runOnce changes the hosts at once; each step keeps a copy of them as they were after it, so the
+  // replay in showRun paints the fleet task by task instead of showing the final state from the start
+  const snapAll = () => Object.fromEntries(hosts.map((x) => [x.name, cloneHost(x)]));
+  steps.push({ task: 'Gathering Facts', res: g, snap: snapAll() }); lines.push(['', '']);
   const runTask = (t, title, onlyHosts) => {
     const m = MODULES[t.m]; const res = {};
     lines.push(['h', `${onlyHosts ? 'RUNNING HANDLER' : 'TASK'} [${title}] ${STARS}`]);
@@ -1371,7 +1389,7 @@ function runOnce(hosts, { tasks, check = false, name, failAll = null, only = nul
       if (r.r === 'failed') { out.add(x.name); lines.push(['failed', `fatal: [${x.name}]: FAILED! => {"changed": false, "msg": ${JSON.stringify(r.msg || 'failed')}}`]); }
       else { lines.push([r.r, `${r.r}: [${x.name}]`]); if (r.r === 'changed' && t.notify) notified.add(x.name); }
     }
-    steps.push({ task: title, res }); lines.push(['', '']);
+    steps.push({ task: title, res, snap: snapAll() }); lines.push(['', '']);
   };
   for (const t of tasks) runTask(t, MODULES[t.m].title(t));
   if (notified.size && lv.handlers) runTask({ m: 'service', name: HANDLER.svc, state: 'restarted', enabled: null }, HANDLER.name, notified);
@@ -1483,9 +1501,10 @@ async function runJob() {
   const lv = L(); if (S.phase !== 'edit' || !isAap() || !lv.jt.every((k) => S.jt[k] != null)) return;
   S.phase = 'run'; S.launches++; clearCoach(); closePicker(false); stopClock();
   const jt = S.jt; const type = jt.job_type || 'Run'; const limit = jt.limit || '(none)';
+  const gen = S.gen, gone = () => gen !== S.gen; // a quit, or another puzzle, stops the job where it is
   openLog(`Job #${100 + S.launches} · ${type}`);
   const fail = async (lines, msg, field) => {
-    for (const l of lines) await printLine(l, 60);
+    for (const l of lines) { await printLine(l, 60); if (gone()) return; }
     S.failedLaunch = true; S.phase = 'edit'; S.misses++; SESSION.runs++;
     noteMiss({ c: 'jt', what: `${JT[field].label}: ${jt[field]}. ${msg.split('. ')[0].replace(/\.$/, '')}`, right: `${JT[field].label}: ${(lv.easy && lv.easy.solJt[field]) || W3_GOOD[field]}`, why: JT_WHY[field], q: null });
     showCard(() => [h('div', { class: 'kicker', text: `Job #${100 + S.launches}` }), h('h2', { text: 'The job didn’t do what you wanted' }), h('p', { text: msg }),
@@ -1510,7 +1529,7 @@ async function runJob() {
   }
   if (type === 'Check') {
     const r = runOnce(S.hosts, { tasks: SITE_PLAY, only: matchHosts(limit), check: true });
-    await showRun(r, 0);
+    await showRun(r, 0); if (gone()) return;
     const first = S.launches === 1 || !S.ranReal; S.checked = S.checked || first;
     S.phase = 'edit'; SESSION.runs++;
     const wouldFail = Object.entries(r.stats).filter(([, s]) => s.failed).map(([n]) => n);
@@ -1525,7 +1544,7 @@ async function runJob() {
   S.ranReal = true;
   const only = matchHosts(limit);
   const r1 = runOnce(S.hosts, { tasks: SITE_PLAY, only });
-  await showRun(r1, 1);
+  await showRun(r1, 1); if (gone()) return;
   const ok1 = reached(S.hosts) && r1.tot.failed === 0;
   const firstRight = !S.failedLaunch;
   SESSION.runs++;
@@ -1537,23 +1556,23 @@ async function runJob() {
   if (lv.drift) {
     third = true;
     for (const [wi, wave] of lv.drift.entries()) {
-      await printLine(['', ''], 300);
-      for (const d of wave) { applyDrift(d); await printLine(['changed', `# ${d.text}`], 700); }
-      paintHosts({}); await sleep(motionPaused() ? 100 : 500);
+      await printLine(['', ''], 300); if (gone()) return;
+      for (const d of wave) { applyDrift(d); await printLine(['changed', `# ${d.text}`], 700); if (gone()) return; }
+      paintHosts({}); await sleep(motionPaused() ? 100 : 500); if (gone()) return;
       if (jt.schedule === '(none)') { third = false; why = 'Nobody launched the job again, so the drift stayed. A schedule would have put it back by itself.'; noteMiss({ c: 'drift', what: 'No schedule, so the hand-made changes stayed' }); break; }
-      await printLine(['h', `\n# Schedule "${jt.schedule}" launches the job again`], 500);
+      await printLine(['h', `\n# Schedule "${jt.schedule}" launches the job again`], 500); if (gone()) return;
       $('#runTitle').textContent = `Job #${100 + S.launches}.${wi + 1} · scheduled`;
       const rn = runOnce(S.hosts, { tasks: SITE_PLAY, only });
-      await showRun(rn, 2);
+      await showRun(rn, 2); if (gone()) return;
       const drifted = new Set(wave.map((d) => d.h));
       if (!reached(S.hosts) || rn.tot.failed || rn.changedHosts.some((n) => !drifted.has(n))) { third = false; why = 'A scheduled run changed hosts that hadn’t drifted, or didn’t fix them all.'; break; }
     }
     if (third) why = `Every scheduled run changed only the host${lv.drift.flat().length > 1 ? 's' : ''} that drifted. That’s idempotency at work, all night, with nobody at the keyboard.`;
   } else {
-    await printLine(['h', '\n# Launch it again: nothing should change.'], 500);
+    await printLine(['h', '\n# Launch it again: nothing should change.'], 500); if (gone()) return;
     $('#runTitle').textContent = `Job #${100 + S.launches + 1} · ${type}`;
     const r2 = runOnce(S.hosts, { tasks: SITE_PLAY, only });
-    await showRun(r2, 2);
+    await showRun(r2, 2); if (gone()) return;
     third = r2.tot.changed === 0 && r2.tot.failed === 0;
   }
   S.phase = 'done';
@@ -1578,19 +1597,20 @@ async function printLine([c, s], wait) {
 }
 async function showRun(r, n) {
   const fast = motionPaused() ? 0.35 : 1;
-  let si = 0;
+  let si = 0; const gen = S.gen;
   for (const line of r.lines) {
+    if (gen !== S.gen) return;
     const isTask = line[0] === 'h' && /^(TASK|RUNNING HANDLER)/.test(line[1]);
     await printLine(line, isTask ? 0 : (line[0] && line[0] !== 'h' ? 60 * fast : 0));
-    if (isTask) { const st = r.steps[si++]; if (!st) continue; paintHosts(st.res); sweep(st.res); await sleep(340 * fast); }
+    if (isTask) { const st = r.steps[si++]; if (!st) continue; paintHosts(st.res, st.snap); sweep(st.res); await sleep(340 * fast); }
   }
   say(`${n === 0 ? 'Dry run' : n === 1 ? 'First run' : 'Next run'}: changed ${r.tot.changed}, failed ${r.tot.failed}, unreachable ${r.tot.unreachable}.`);
   await sleep(450 * fast);
 }
-function paintHosts(res) {
+function paintHosts(res, snap = null) {
   for (const x of S.hosts) {
     const el = $(`#hosts [data-host="${x.name}"]`); if (!el) continue;
-    const r = res[x.name]; el.replaceWith(hostCard(x, r && (r.r || r.out) ? r : null));
+    const r = res[x.name]; el.replaceWith(hostCard((snap && snap[x.name]) || x, r && (r.r || r.out) ? r : null));
     if (r && r.r) sfx(r.r === 'ok' ? 880 : r.r === 'changed' ? 660 : 196, .09, r.r === 'ok' || r.r === 'changed' ? 'sine' : 'sawtooth');
   }
 }
@@ -1609,7 +1629,7 @@ function levelEnd(stars, { why = '', miss = null } = {}) {
   store.stars[lv.id] = prev.map((p, i) => p || stars[i]); save();
   if (n) { sfx(784, .12, 'sine'); setTimeout(() => sfx(988, .12, 'sine'), 120); if (stars[2]) setTimeout(() => sfx(1319, .25, 'sine'), 260); }
   else sfx(220, .2, 'triangle');
-  const score = n * 100 + ((lv.aap ? S.launches : S.tries) === 1 && n ? 50 : 0) + (booth ? Math.max(0, S.clock) : 0);
+  const score = n * 100 + ((lv.aap ? S.launches : S.tries) === 1 && n ? 50 : 0) + (booth && n ? Math.max(0, S.clock) : 0); // no time bonus on a fail: retries can't farm it
   if (S.boothRun) S.boothRun.score += score;
   const goals = lv.goals || ['Every host matches the desired state', `In ${lv.par} task${lv.par > 1 ? 's' : ''} or fewer (you used ${S.play.length})`, 'The second run changes nothing'];
   const next = levelsOf(lv.world)[posOf(lv) + 1];
