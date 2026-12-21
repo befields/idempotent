@@ -120,6 +120,37 @@ const { ok, launch, open, clean, done } = require('./lib.cjs');
     ok(tunes.join() === 'bench,hall,control', 'each world plays its own music');
     ok(await p.evaluate(() => THEMES.bench.bpm === 76 && THEMES.bench.ch[0].join() === '48,55,59,64'), 'World 1 keeps its original relaxing piece');
     ok(await p.evaluate(() => new Set(Object.values(THEMES).map((t) => t.bpm + t.ch.flat().join())).size === 3), 'the three pieces are different');
+    // a quit in the middle of a job stops it: nothing it would still do reaches the next puzzle
+    const quitJob = await p.evaluate(async (GOOD) => {
+      store.stars = {}; startLevel('w3-4'); hideCard(); Object.assign(S.jt, { ...GOOD, schedule: 'Every 15 minutes' });
+      runJob(); await new Promise((r) => setTimeout(r, 300));
+      title(); startLevel('w3-1'); hideCard();
+      const sig0 = S.hosts.map(hostSig).join();
+      await new Promise((r) => setTimeout(r, 6000));
+      return { same: S.hosts.map(hostSig).join() === sig0, phase: S.phase, card: cardOpen(), star: !!store.stars['w3-4'] };
+    }, GOOD);
+    ok(quitJob.same && quitJob.phase === 'edit' && !quitJob.card && !quitJob.star, `a job stopped by Quit changes nothing in the next puzzle and awards nothing (${JSON.stringify(quitJob)})`);
+    // the replay shows each host as it was after each task, not its final state from the first line
+    const replay = await p.evaluate(() => {
+      startLevel('w1-1'); hideCard(); addTask('dnf'); Object.assign(S.play[0], { name: 'nginx', state: 'present' });
+      const hs = S.hosts.map(cloneHost), before = hs.map(hostSig).join(), r = runOnce(hs, { tasks: S.play });
+      return { facts: Object.values(r.steps[0].snap).map(hostSig).join() === before, last: Object.values(r.steps.at(-1).snap).map(hostSig).join() === hs.map(hostSig).join(), moved: before !== hs.map(hostSig).join() };
+    });
+    ok(replay.facts && replay.last && replay.moved, `each replay step carries the hosts as they were then (${JSON.stringify(replay)})`);
+    // booth: a zero-star fail earns no time bonus, so retries can't farm points
+    const farm = await p.evaluate(() => {
+      booth = true; S.boothRun = { i: 0, score: 0 }; startLevel('w1-1'); hideCard(); S.clock = 50;
+      levelEnd([false, false, false]); const fail = S.boothRun.score; hideCard();
+      S.clock = 50; S.tries = 2; levelEnd([true, false, false]); const win = S.boothRun.score - fail; hideCard();
+      booth = false; S.boothRun = null; stopClock(); return { fail, win };
+    });
+    ok(farm.fail === 0 && farm.win === 150, `booth: a failed puzzle scores 0, a one-star win 100 plus the 50 s left (${JSON.stringify(farm)})`);
     clean(p, 'worlds');
+    // saved data of the wrong shape is dropped: the game still starts
+    const bad = await open(b, { store: { stars: 'all', board: { a: 1 }, boothBoard: [null, 7], vol: 5, staffPin: 'x', theme: 3, mode: ['expert'] } });
+    await bad.waitForSelector('#card');
+    ok(await bad.evaluate(() => cardOpen() && $('#screen').dataset.kind === 'title' && typeof store.stars === 'object' && Array.isArray(store.board) && store.boothBoard.length === 0 && !store.staffPin),
+      'malformed saved data is dropped and the title shows');
+    clean(bad, 'bad saved data');
   } finally { await b.close(); done(); }
 })().catch((e) => { console.error(e); process.exitCode = 1; });
