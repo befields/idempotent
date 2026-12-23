@@ -14,7 +14,7 @@
     "test:learning": "node tests/run-all.cjs learning"
   },
   "devDependencies": {
-    "puppeteer-core": "26.1.0"
+    "puppeteer-core": "26.3.0"
   },
   "engines": {
     "node": ">=22"
